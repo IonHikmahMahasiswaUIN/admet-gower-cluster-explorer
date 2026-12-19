@@ -1,0 +1,10 @@
+{
+  "name": "admet-gower-cluster-explorer",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Frontend ES modules for the ADMET Gower Cluster Explorer (no npm dependencies).",
+  "scripts": {
+    "test:tree": "node tests/tree_logic.test.mjs"
+  }
+}

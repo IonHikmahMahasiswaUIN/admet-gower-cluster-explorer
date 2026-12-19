@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GowerLab — ADMET Gower Cluster Explorer</title>
+  <meta name="description" content="Clustering hierarki senyawa dari matriks jarak Gower berformat CSV, lengkap dengan senyawa referensi.">
+  <link rel="stylesheet" href="css/home.css">
+</head>
+<body>
+  <div class="page-bg" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="GowerLab beranda">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="32" height="32" fill="none">
+          <circle cx="9" cy="9" r="3.4" fill="#0e6b5c"/>
+          <circle cx="23" cy="11" r="2.6" fill="#c96a1b"/>
+          <circle cx="12" cy="23" r="2.8" fill="#12212b"/>
+          <path d="M9 9 12 23M9 9 23 11M12 23 23 11" stroke="#12212b" stroke-width="1.4" stroke-opacity=".45"/>
+        </svg>
+      </span>
+      <span class="brand-text">GGOWER <b>LAB</b></span>
+    </a>
+    <nav class="topnav" aria-label="Navigasi utama">
+      <a href="/" class="nav-link active">Home</a>
+      <a href="/app" class="nav-link">Workspace</a>
+    </nav>
+    <div class="topbar-right">
+      <span class="status-pill"><span class="status-dot"></span> Python · Gower engine aktif</span>
+      <a href="/app" class="btn btn-dark btn-sm">Mulai analisis</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= HERO ================= -->
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>Cluster tools</h1>
+        <p class="lead">Temukan kesamaan senyawa melalui matriks jarak Gower</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="/app">Unggah matriks Gower <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost btn-lg" href="#alur">Lihat alur Gower</a>
+        </div>
+        <ul class="hero-facts">
+          <li><b>4</b><span>metode linkage</span></li>
+          <li><b>0–1</b><span>cut-off Gower</span></li>
+          <li><b>6+</b><span>format hasil unduhan</span></li>
+        </ul>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="viz-card">
+          <div class="viz-head">
+            <span class="viz-head-left"><span class="viz-dot"></span> dendrogram · average · cut 0.20</span>
+            <span class="viz-tag">Gower distance</span>
+          </div>
+          <svg class="viz-tree" viewBox="20 0 500 280" role="presentation">
+            <!-- penghubung utama -->
+            <g fill="none" stroke="#cfc8ba" stroke-width="2.2" stroke-linecap="round">
+              <path d="M58 148 H104"/>
+              <path d="M104 78 V214"/>
+              <path d="M104 78 H130"/>
+              <path d="M104 214 H130"/>
+              <path d="M130 82 V214"/>
+              <path d="M170 78 V110"/>
+              <path d="M200 184 V244"/>
+              <path d="M240 57 V108"/>
+              <path d="M270 159 V210"/>
+              <path d="M310 40 V74"/>
+              <path d="M330 142 V176"/>
+            </g>
+            <!-- cluster teal -->
+            <g fill="none" stroke="#0e6b5c" stroke-width="2.4" stroke-linecap="round">
+              <path d="M130 78 H170"/>
+              <path d="M170 78 H240"/>
+              <path d="M170 110 H430"/>
+              <path d="M240 82 H430" stroke-opacity="0"/>
+              <path d="M240 57 H310"/>
+              <path d="M240 108 H430"/>
+              <path d="M310 40 H430"/>
+              <path d="M310 74 H430"/>
+            </g>
+            <!-- cluster amber -->
+            <g fill="none" stroke="#c96a1b" stroke-width="2.4" stroke-linecap="round">
+              <path d="M130 204 H200"/>
+              <path d="M200 184 H270"/>
+              <path d="M200 224 H430"/>
+              <path d="M270 159 H330"/>
+              <path d="M270 210 H430"/>
+              <path d="M330 142 H430"/>
+              <path d="M330 176 H430"/>
+            </g>
+            <!-- cluster ungu -->
+            <g fill="none" stroke="#6b4ea3" stroke-width="2.4" stroke-linecap="round">
+              <path d="M130 214 H200"/>
+              <path d="M200 244 H430"/>
+            </g>
+            <!-- garis cut-off -->
+            <line x1="215" y1="14" x2="215" y2="266" stroke="#d62728" stroke-width="1.8" stroke-dasharray="5 5"/>
+            <text x="215" y="11" text-anchor="middle" font-size="10" font-weight="700" fill="#d62728" font-family="ui-monospace, monospace">cut-off 0.20</text>
+            <!-- daun -->
+            <g font-size="10" font-family="ui-monospace, monospace" font-weight="600">
+              <text x="438" y="44" fill="#0e6b5c">A0696</text>
+              <text x="438" y="78" fill="#0e6b5c">A0715</text>
+              <text x="438" y="112" fill="#0e6b5c">IBUPROFEN</text>
+              <text x="438" y="146" fill="#c96a1b">A0720</text>
+              <text x="438" y="180" fill="#c96a1b">A0706</text>
+              <text x="438" y="214" fill="#c96a1b">ASPIRIN</text>
+              <text x="438" y="248" fill="#6b4ea3">ETORICOXIB</text>
+            </g>
+          </svg>
+          <div class="viz-foot">
+            <span class="viz-chip"><b>13</b> cluster</span>
+            <span class="viz-chip"><b>3</b> singleton</span>
+            <span class="viz-chip viz-chip--accent">silhouette <b>0.263</b></span>
+          </div>
+        </div>
+        <div class="float-card float-card--a" data-parallax>
+          <div class="float-card-inner">
+            <span class="float-ico">◎</span>
+            <div><b>Referensi → C5</b><small>IBUPROFEN · 28 anggota</small></div>
+          </div>
+        </div>
+        <div class="float-card float-card--b" data-parallax>
+          <div class="float-card-inner">
+            <span class="float-ico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg></span>
+            <div><b>CSV · PNG · PDF · XLSX</b><small>semua hasil siap unduh</small></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ALUR GOWER ================= -->
+    <section id="alur" class="features">
+      <div class="section-head">
+        <div>
+            <h2>Alur analisis Gower.</h2>
+        </div>
+        <p class="section-note">Explorer hanya memproses matriks jarak Gower berformat CSV. Siapkan matriksnya dulu, lalu unggah di explorer. Semua proses berjalan lokal di server ini.</p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card">
+          <div class="feature-top">
+            <span class="feature-num">01</span>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                <path d="M3 9h18M9 3v18M14 13h3M14 17h3"/>
+              </svg>
+            </span>
+          </div>
+          <h3>Siapkan matriks Gower</h3>
+          <p class="feature-desc">Explorer tidak menghitung jarak dari data mentah. Hitung matriks jarak Gower lebih dulu, lalu simpan sebagai CSV. Matriks berisi label senyawa yang sama di baris dan kolom, diagonal 0, dan nilai 0–1.</p>
+          <ul class="feature-list">
+            <li>Hitung jarak Gower antar senyawa dari data ADMET di luar aplikasi</li>
+            <li>Susun matriks persegi: label baris = label kolom, simetris, diagonal 0</li>
+            <li>Simpan sebagai berkas <b>.csv</b>; contoh format ada di halaman explorer</li>
+          </ul>
+          <div class="feature-foot">
+            <span class="feature-meta">Tahap persiapan · di luar aplikasi</span>
+          </div>
+        </article>
+
+        <article class="feature-card feature-card--gower">
+          <div class="feature-top">
+            <span class="feature-num">02</span>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="8" r="2.4"/><circle cx="8" cy="18" r="2.4"/><circle cx="18" cy="18" r="2.4"/>
+                <path d="M8.2 6.6l7.4 1M6.9 8.1l.8 7.5M15.7 9.8l1.4 5.8M10.3 18h5.3"/>
+              </svg>
+            </span>
+          </div>
+          <h3>Clustering Hasil Gower</h3>
+          <p class="feature-desc">Sudah punya matriks jarak Gower? Unggah CSV, pilih senyawa referensi, lalu lihat cluster mana yang memuatnya beserta seluruh anggotanya. Data contoh juga tersedia.</p>
+          <ul class="feature-list">
+            <li>Seret &amp; lepas atau pilih berkas <b>.csv</b> matriks jarak</li>
+            <li>Pilih satu atau beberapa senyawa referensi dan cut-off</li>
+            <li>Hasil: cluster target, anggota, dendrogram, ekspor Excel</li>
+          </ul>
+          <div class="feature-foot">
+            <a class="btn btn-primary" href="/app">Buka cluster explorer <span aria-hidden="true">→</span></a>
+            <span class="feature-meta">Data contoh tersedia</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="brand brand--footer">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
+          <circle cx="9" cy="9" r="3.4" fill="#0e6b5c"/>
+          <circle cx="23" cy="11" r="2.6" fill="#c96a1b"/>
+          <circle cx="12" cy="23" r="2.8" fill="#12212b"/>
+          <path d="M9 9 12 23M9 9 23 11M12 23 23 11" stroke="#12212b" stroke-width="1.4" stroke-opacity=".45"/>
+        </svg>
+      </span>
+      <span class="brand-text">GGOWER <b>LAB</b></span>
+    </div>
+    <p>Dihitung lokal dengan logika notebook <i>Clustering Gower Otomatis</i>.</p>
+  </footer>
+
+  <script src="js/home.js"></script>
+</body>
+</html>

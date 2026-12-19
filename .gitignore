@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*/__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+*.log
+.DS_Store
+/freebuff-sites-build/
+.cloud-attachments/
+SITE_ID.txt

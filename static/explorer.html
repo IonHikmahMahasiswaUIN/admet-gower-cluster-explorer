@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ADMET Gower Cluster Explorer</title>
+  <meta name="description" content="Interactive Gower distance dendrogram explorer for ADMET compound clustering.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d192e'/%3E%3Ctext x='16' y='22' font-family='Arial,sans-serif' font-size='18' font-weight='700' text-anchor='middle' fill='%23ffffff'%3EG%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app-shell" data-view="explorer">
+  <aside class="sidebar" aria-label="Navigation">
+    <a class="brand" href="/" title="Back to home">
+      <div class="brand-mark" aria-hidden="true">G</div>
+      <div class="brand-text">
+        <div class="brand-name">GOWER LAB</div>
+        <div class="brand-sub">ADMET CLUSTER EXPLORER</div>
+      </div>
+    </a>
+
+    <nav class="nav" aria-label="Workspace">
+      <a class="nav-item" href="/" title="Back to home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v9.5h12V10"/><path d="M10 19.5v-5h4v5"/></svg>
+        <span>Home</span>
+      </a>
+      <div class="nav-label">WORKSPACE</div>
+      <button type="button" class="nav-item is-active" data-nav="explorer" title="Cluster explorer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+        <span>Cluster explorer</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="datasets" title="Datasets">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="4.5" rx="1.2"/><rect x="4" y="10.5" width="16" height="4.5" rx="1.2"/><rect x="4" y="16" width="16" height="4" rx="1.2"/></svg>
+        <span>Datasets</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="references" title="Reference compounds">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Reference compounds</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="comparison" title="Cutoff comparison">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18V9"/><path d="M12 18V5"/><path d="M19 18v-6"/><path d="M3.5 20h17"/></svg>
+        <span>Cutoff comparison</span>
+      </button>
+      <div class="nav-label nav-label-second">PREFERENCES</div>
+      <button type="button" class="nav-item" data-nav="settings" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18"/></svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+
+    <div class="help-card">
+      <div class="help-title">Need a hand?</div>
+      <p>Learn Gower distance, linkage and cut height.</p>
+      <button type="button" class="btn-help" id="open-guide-btn">OPEN GUIDE</button>
+    </div>
+  </aside>
+
+  <div class="main-shell">
+    <header class="topbar" id="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-main">
+          <div class="topbar-left">
+            <div class="breadcrumb" id="breadcrumb">Workspace <span>/</span> Cluster explorer</div>
+            <div class="topbar-title" id="topbar-title">ADMET comparison</div>
+          </div>
+          <div class="topbar-right">
+            <button type="button" class="vis-toggle vis-toggle--show is-hidden" id="header-section-show-btn" aria-controls="header-section" aria-expanded="false" title="Show the title, dataset and clustering controls">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+              <span>SHOW HEADER PANEL</span>
+            </button>
+            <span class="status-badge status-badge--neutral" id="status-badge"><span class="status-dot"></span><span id="status-text">NO DATASET</span></span>
+            <div class="avatar" title="Gower Lab workspace" aria-hidden="true">GL</div>
+          </div>
+        </div>
+
+        <!-- Header panel: title, dataset summary and clustering controls -->
+        <div class="header-section" id="header-section">
+          <div class="header-hero-row">
+            <div class="hero">
+              <div class="eyebrow">HIERARCHICAL CLUSTERING</div>
+              <h2 class="hero-title" id="hero-title">Gower distance dendrogram</h2>
+              <p class="hero-sub">Explore compound similarity and identify reference-linked clusters.</p>
+            </div>
+            <button type="button" class="vis-toggle" id="header-section-hide-btn" aria-controls="header-section" aria-expanded="true" title="Hide the title, dataset and clustering controls">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.7A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3.2 4.1M6.3 7.6A16 16 0 0 0 2.5 12s3.5 6.5 9.5 6.5a9.4 9.4 0 0 0 3.3-.6"/><path d="M9.9 9.9a2.9 2.9 0 0 0 4.2 4.2"/></svg>
+              <span>HIDE</span>
+            </button>
+          </div>
+
+          <div class="card dataset-card" id="dataset-card">
+            <div class="dataset-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M14 3.5V8h4"/><path d="M9 12h6M9 15.5h6"/></svg>
+            </div>
+            <div class="dataset-body">
+              <div class="dataset-name" id="dataset-name">No dataset loaded</div>
+              <div class="dataset-meta" id="dataset-meta">Upload a Gower distance CSV to start clustering.</div>
+            </div>
+            <button type="button" class="btn btn-soft btn-cap" id="change-csv-btn">CHANGE CSV</button>
+          </div>
+
+          <div class="empty-banner card is-hidden" id="no-dataset-banner">
+            <div>
+              <strong>No dataset is active.</strong>
+              <span>Upload a Gower distance matrix or load the bundled sample dataset.</span>
+            </div>
+            <button type="button" class="btn btn-primary" data-goto="datasets">Open Datasets</button>
+          </div>
+
+          <div class="card controls-card" id="controls-card">
+            <div class="control-group control-method">
+              <div class="control-label">LINKAGE METHOD</div>
+              <div class="pill-row" id="method-pills" role="group" aria-label="Linkage method"></div>
+            </div>
+            <div class="control-group control-cut">
+              <div class="control-label">CUT HEIGHT</div>
+              <div class="cut-value-row">
+                <input id="cutoff-input" class="cut-value-input" type="number" inputmode="decimal" min="0" max="1" step="0.001" value="0.300" aria-label="Cut height (Gower distance)" autocomplete="off">
+                <span class="cut-value-suffix" id="cut-value-suffix">Gower distance</span>
+              </div>
+              <div class="cut-slider-block" id="cut-slider-block">
+                <input id="cutoff-slider" type="range" min="0" max="0.5" step="0.001" value="0.3" aria-label="Cut height slider">
+                <div class="slider-scale"><span id="cutoff-min-label">0.000</span><span id="cutoff-max-label">0.500</span></div>
+              </div>
+              <div class="cut-slider-block is-hidden" id="kcluster-block">
+                <div class="kcluster-head"><span>Target clusters</span><strong id="kcluster-value">—</strong></div>
+                <input id="kcluster-slider" type="range" min="0" max="1" step="1" value="0" aria-label="Target number of clusters">
+                <div class="slider-scale"><span id="kcluster-min-label">1</span><span id="kcluster-max-label">—</span></div>
+              </div>
+              <div class="control-error" id="cutoff-error" role="alert"></div>
+            </div>
+            <div class="control-group control-strategy">
+              <div class="control-label">CUT STRATEGY</div>
+              <div class="pill-row" id="strategy-pills" role="group" aria-label="Cut strategy">
+                <button type="button" class="pill is-active" data-strategy="distance">Distance</button>
+                <button type="button" class="pill" data-strategy="clusters">Max clusters</button>
+              </div>
+            </div>
+          </div>
+          <div class="method-caveat is-hidden" id="method-caveat" role="note"></div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ============================== CLUSTER EXPLORER ============================== -->
+      <section class="view" id="view-explorer" aria-labelledby="hero-title">
+
+        <div class="workspace-grid">
+          <div class="card dendro-card" id="dendro-card">
+            <div class="card-head dendro-head">
+              <div class="card-head-text">
+                <h3 class="card-title">Dendrogram</h3>
+                <div class="card-sub" id="dendro-subtitle">Average linkage · Gower distance · Optimal leaf ordering</div>
+              </div>
+              <div class="dendro-head-right">
+                <span class="badge badge-green" id="olo-badge" title="Optimal leaf ordering is always applied, as in the source notebook.">OLO ON</span>
+                <label class="toggle" for="branch-highlight-toggle" title="Trace hierarchical relationships on hover with a neon glow. Does not change clustering or cutoff.">
+                  <input type="checkbox" id="branch-highlight-toggle" checked>
+                  <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                  <span class="toggle-label">Branch Highlight</span>
+                </label>
+                <button type="button" class="vis-toggle is-hidden" id="inspector-show-btn" aria-controls="inspector" aria-expanded="false" title="Show the selection and clusters card">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+                  <span>SHOW INSPECTOR</span>
+                </button>
+                <button type="button" class="vis-toggle vis-toggle--focus" id="focus-mode-btn" aria-pressed="false" title="Show the dendrogram card full screen with a floating panel for controls and membership">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5"/><path d="M15 4h5v5"/><path d="M9 20H4v-5"/><path d="M15 20h5v-5"/></svg>
+                  <span id="focus-btn-label">FOCUS</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="dendro-toolbar">
+              <div class="search-box dendro-search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+                <input id="compound-search" type="search" placeholder="Search compound…" aria-label="Search compound in dendrogram" autocomplete="off" spellcheck="false">
+                <span class="search-count" id="search-count"></span>
+                <button type="button" class="icon-btn is-hidden" id="search-prev" title="Previous match" aria-label="Previous match">▲</button>
+                <button type="button" class="icon-btn is-hidden" id="search-next" title="Next match" aria-label="Next match">▼</button>
+                <button type="button" class="icon-btn is-hidden" id="search-clear" title="Clear search" aria-label="Clear search">×</button>
+              </div>
+              <div class="zoom-controls" role="group" aria-label="Dendrogram zoom">
+                <button type="button" class="icon-btn" id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+                <span class="zoom-level" id="zoom-level">100%</span>
+                <button type="button" class="icon-btn" id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+                <button type="button" class="btn btn-mini btn-soft" id="zoom-reset" title="Reset zoom and pan">Reset</button>
+              </div>
+            </div>
+
+            <div class="dendro-viewport" id="dendro-viewport" tabindex="0" aria-label="Interactive dendrogram. Drag to pan. Ctrl plus wheel to zoom.">
+              <div class="dendro-empty" id="dendro-empty">Load a dataset to see the dendrogram.</div>
+              <div class="dendro-stage" id="dendro-stage"></div>
+            </div>
+
+            <div class="dendro-foot">
+              <div class="legend" aria-label="Legend">
+                <span class="legend-item"><span class="legend-swatch legend-swatch-cluster"></span> Cluster branch (merge ≤ cutoff)</span>
+                <span class="legend-item"><span class="legend-swatch legend-swatch-gray"></span> Link above cutoff</span>
+                <span class="legend-item"><span class="legend-swatch legend-swatch-hover"></span> Hover: in-cutoff link</span>
+                <span class="legend-item"><span class="legend-swatch legend-swatch-context"></span> Hover: above-cutoff hierarchy</span>
+              </div>
+              <div class="dendro-hint">Hover a label for its cluster · hover a branch to inspect its merge · click a label to select its cluster · drag to pan · Ctrl + wheel to zoom</div>
+            </div>
+          </div>
+
+          <aside class="card inspector" id="inspector" aria-label="Selection and clusters">
+            <div class="inspector-head">
+              <div class="card-head-text">
+                <h3 class="card-title">Selection &amp; clusters</h3>
+                <div class="card-sub" id="inspector-sub">Live result at cut height —</div>
+              </div>
+              <button type="button" class="vis-toggle" id="inspector-hide-btn" aria-controls="inspector" aria-expanded="true" title="Hide the selection and clusters card">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.7A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3.2 4.1M6.3 7.6A16 16 0 0 0 2.5 12s3.5 6.5 9.5 6.5a9.4 9.4 0 0 0 3.3-.6"/><path d="M9.9 9.9a2.9 2.9 0 0 0 4.2 4.2"/></svg>
+                <span>HIDE</span>
+              </button>
+            </div>
+            <div class="inspector-stats">
+              <div class="stat">
+                <div class="stat-value stat-blue" id="stat-clusters">—</div>
+                <div class="stat-label">clusters detected</div>
+              </div>
+              <div class="stat">
+                <div class="stat-value stat-amber" id="stat-singletons">—</div>
+                <div class="stat-label">singletons</div>
+              </div>
+            </div>
+            <div class="inspector-section">
+              <div class="section-label">REFERENCE COMPOUNDS</div>
+              <div id="inspector-refs"></div>
+            </div>
+            <div class="inspector-section">
+              <div class="section-label" id="inspector-selected-label">SELECTED CLUSTER · —</div>
+              <div id="inspector-selected"></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-block" id="export-cluster-csv-btn" disabled>EXPORT CLUSTER CSV</button>
+          </aside>
+        </div>
+
+        <section class="card table-card" id="membership-section" aria-labelledby="membership-title">
+          <div class="card-head">
+            <div class="card-head-text">
+              <h3 class="card-title" id="membership-title">Cluster membership</h3>
+              <div class="card-sub">Compounds grouped at the current cut height · select a row to inspect its members</div>
+            </div>
+            <div class="table-actions">
+              <button type="button" class="btn btn-soft btn-cap btn-small" id="export-table-csv-btn">EXPORT CSV</button>
+              <button type="button" class="btn btn-soft btn-cap btn-small" id="export-xlsx-btn">EXPORT XLSX</button>
+            </div>
+          </div>
+          <div class="table-filters">
+            <div class="search-box table-search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+              <input id="table-search" type="search" placeholder="Search clusters or compounds…" aria-label="Search cluster membership table" autocomplete="off" spellcheck="false">
+            </div>
+            <label class="select-wrap"><span>Reference</span>
+              <select id="table-ref-filter" aria-label="Filter by reference compound"></select>
+            </label>
+            <label class="select-wrap"><span>Cluster size</span>
+              <select id="table-size-filter" aria-label="Filter by cluster size">
+                <option value="all">All sizes</option>
+                <option value="1">Singleton (1)</option>
+                <option value="2-5">2–5 members</option>
+                <option value="6-20">6–20 members</option>
+                <option value="21-50">21–50 members</option>
+                <option value="51+">51+ members</option>
+              </select>
+            </label>
+            <div class="table-count" id="table-count"></div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="membership-table">
+              <thead>
+                <tr>
+                  <th data-sort="cluster" tabindex="0">Cluster <span class="sort-ind"></span></th>
+                  <th data-sort="size" tabindex="0">Compound count <span class="sort-ind"></span></th>
+                  <th data-sort="refs" tabindex="0">Reference compounds <span class="sort-ind"></span></th>
+                  <th>Member compounds</th>
+                  <th data-sort="status" tabindex="0">Status <span class="sort-ind"></span></th>
+                </tr>
+              </thead>
+              <tbody id="membership-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card comparison-card is-hidden" id="comparison" aria-labelledby="comparison-title">
+          <div class="card-head">
+            <div class="card-head-text">
+              <h3 class="card-title" id="comparison-title">Cutoff comparison</h3>
+              <div class="card-sub" id="comparison-sub">Compare cluster counts, reference placement and membership changes on the same linkage hierarchy.</div>
+            </div>
+            <div class="table-actions">
+              <button type="button" class="btn btn-soft btn-cap btn-small" id="export-comparison-csv-btn">EXPORT COMPARISON CSV</button>
+              <button type="button" class="vis-toggle" id="comparison-hide-btn" aria-controls="comparison" aria-expanded="true" title="Hide the cutoff comparison card">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.7A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3.2 4.1M6.3 7.6A16 16 0 0 0 2.5 12s3.5 6.5 9.5 6.5a9.4 9.4 0 0 0 3.3-.6"/><path d="M9.9 9.9a2.9 2.9 0 0 0 4.2 4.2"/></svg>
+                <span>HIDE</span>
+              </button>
+            </div>
+          </div>
+          <div class="comparison-controls">
+            <div class="cutoff-chips" id="comparison-chips" aria-label="Compared cut heights"></div>
+            <div class="comparison-add">
+              <input id="comparison-add-input" type="number" min="0" max="1" step="0.001" placeholder="Add cut height" aria-label="Add cut height to comparison" autocomplete="off">
+              <button type="button" class="btn btn-soft btn-small" id="comparison-add-btn">Add</button>
+            </div>
+            <button type="button" class="btn btn-link" id="comparison-reset-btn">Reset defaults</button>
+          </div>
+          <div id="comparison-body"></div>
+        </section>
+
+        <div class="show-bar" id="comparison-show-bar">
+          <button type="button" class="vis-toggle vis-toggle--show" id="comparison-show-btn" aria-controls="comparison" aria-expanded="false" title="Show the cutoff comparison card">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+            <span>SHOW CUTOFF COMPARISON</span>
+          </button>
+        </div>
+
+        <div class="page-foot">Scientific dashboard · Gower distance matrix as single source of truth · optimal leaf ordering always on.</div>
+      </section>
+
+      <!-- ================================== DATASETS ================================== -->
+      <section class="view is-hidden" id="view-datasets" aria-labelledby="datasets-title">
+        <div class="view-header">
+          <div class="eyebrow">DATA IMPORT &amp; VALIDATION</div>
+          <h2 class="view-title" id="datasets-title">Datasets</h2>
+          <p class="view-sub">Upload a Gower distance matrix in CSV format, or reload the bundled sample matrix. Clustering only runs after validation passes.</p>
+        </div>
+
+        <div class="card dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload Gower distance CSV by clicking or dropping a file">
+          <input type="file" id="csv-file-input" accept=".csv,text/csv" hidden>
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 16V5"/><path d="M7.5 9.2L12 4.7l4.5 4.5"/><path d="M5 15.5v2.7A1.8 1.8 0 0 0 6.8 20h10.4A1.8 1.8 0 0 0 19 18.2v-2.7"/></svg>
+          </div>
+          <div class="dropzone-title">Drop your Gower distance CSV here</div>
+          <div class="dropzone-sub">Square matrix · first column and first row hold the same compound names · values in [0, 1]</div>
+          <div class="dropzone-actions">
+            <button type="button" class="btn btn-primary" id="browse-csv-btn">Browse CSV</button>
+            <button type="button" class="btn btn-soft" id="load-sample-btn">Load bundled sample</button>
+          </div>
+          <div class="dropzone-note">The bundled sample is <code>sample_data/gower_distance.csv</code> (copy of the attached <code>gower_distance (2).csv</code>).</div>
+        </div>
+        <div class="upload-status is-hidden" id="upload-status" role="status"></div>
+
+        <div class="card" id="gower-calc-card">
+          <div class="card-head">
+            <div class="card-head-text">
+              <h3 class="card-title">Hitung matriks Gower dari Excel</h3>
+              <div class="card-sub">Unggah berkas Excel ADMET, lalu hitung matriks jarak Gower. Hasilnya langsung menjadi dataset aktif di explorer.</div>
+            </div>
+          </div>
+          <div class="dropzone-actions" style="margin-bottom:12px">
+            <button type="button" class="btn btn-primary" id="browse-excel-btn">Browse Excel</button>
+            <input type="file" id="excel-file-input" accept=".xlsx,.xlsm" hidden>
+          </div>
+          <div id="excel-inspect-status" class="upload-status is-hidden" role="status"></div>
+          <div id="excel-inspect-form" class="is-hidden">
+            <label class="select-wrap"><span>Sheet</span>
+              <select id="excel-sheet-select"></select>
+            </label>
+            <label class="select-wrap"><span>Kolom awal</span>
+              <input id="excel-kolom-awal" type="text" value="D" style="width:80px">
+            </label>
+            <label class="select-wrap"><span>Kolom akhir</span>
+              <input id="excel-kolom-akhir" type="text" value="EM" style="width:80px">
+            </label>
+            <label class="select-wrap"><span>Kolom parameter</span>
+              <input id="excel-kolom-var" type="text" value="B" style="width:80px">
+            </label>
+            <div style="margin-top:12px">
+              <button type="button" class="btn btn-primary" id="compute-gower-btn">Hitung Gower</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="active-dataset-card">
+          <div class="card-head">
+            <div class="card-head-text">
+              <h3 class="card-title">Active dataset</h3>
+              <div class="card-sub">The loaded matrix used for all clustering results.</div>
+            </div>
+            <span class="badge badge-green is-hidden" id="active-dataset-badge">IN USE</span>
+          </div>
+          <div id="active-dataset-body" class="active-dataset-body"></div>
+        </div>
+
+        <div class="card" id="validation-card">
+          <div class="card-head">
+            <div class="card-head-text">
+              <h3 class="card-title">Validation report</h3>
+              <div class="card-sub">Results of the latest upload or reload. Invalid files never replace the active dataset.</div>
+            </div>
+          </div>
+          <div id="report-root"></div>
+        </div>
+
+        <div class="card" id="format-card">
+          <div class="card-head">
+            <div class="card-head-text">
+              <h3 class="card-title">CSV format</h3>
+              <div class="card-sub">Expected layout: a square Gower distance matrix with compound names in the first row and first column.</div>
+            </div>
+          </div>
+          <pre class="code-sample">,A0696,A0697,IBUPROFEN
+A0696,0.0000000,0.3181586,0.4491520
+A0697,0.3181586,0.0000000,0.4120331
+IBUPROFEN,0.4491520,0.4120331,0.0000000</pre>
+          <ul class="format-list">
+            <li>Row labels and column labels must be identical and unique.</li>
+            <li>The matrix must be square, symmetric (tolerance <code>1e-6</code>), with a zero diagonal.</li>
+            <li>All values must be numeric between 0 and 1, with no missing cells.</li>
+            <li>Values are used exactly as provided; the app does not recompute Gower distances.</li>
+            <li>Anything invalid is rejected with a list of reasons, and the active dataset stays unchanged.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ================================ REFERENCES ================================= -->
+      <section class="view is-hidden" id="view-references" aria-labelledby="references-title">
+        <div class="view-header">
+          <div class="eyebrow">REFERENCE COMPOUND TRACKING</div>
+          <h2 class="view-title" id="references-title">Reference compounds</h2>
+          <p class="view-sub">Select one or more compounds. At the active cut height, the app finds every compound that shares their cluster and groups results without duplicates.</p>
+        </div>
+        <div class="refs-layout">
+          <div class="card refs-picker">
+            <div class="card-head">
+              <div class="card-head-text">
+                <h3 class="card-title">Select compounds</h3>
+                <div class="card-sub" id="refs-picker-sub">Choose compounds from the active dataset.</div>
+              </div>
+            </div>
+            <div class="search-box refs-search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+              <input id="refs-search" type="search" placeholder="Search compounds…" aria-label="Search compounds to select as reference" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="refs-list" id="refs-list" role="group" aria-label="Compound list"></div>
+          </div>
+          <div class="card refs-active">
+            <div class="card-head">
+              <div class="card-head-text">
+                <h3 class="card-title">Active references</h3>
+                <div class="card-sub" id="refs-active-sub">—</div>
+              </div>
+              <button type="button" class="btn btn-link" id="refs-defaults-btn">Use defaults</button>
+            </div>
+            <div id="refs-active-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================= SETTINGS ================================== -->
+      <section class="view is-hidden" id="view-settings" aria-labelledby="settings-title">
+        <div class="view-header">
+          <div class="eyebrow">PREFERENCES</div>
+          <h2 class="view-title" id="settings-title">Settings</h2>
+          <p class="view-sub">Adjust visualization defaults and interaction preferences. Preferences are stored in this browser only.</p>
+        </div>
+        <div class="card settings-card">
+          <label class="setting-row">
+            <div>
+              <strong>Branch Highlight on load</strong>
+              <p>Start with hierarchical hover traversal and neon glow enabled. The toolbar toggle still changes it at any time.</p>
+            </div>
+            <input type="checkbox" id="setting-branch-default">
+          </label>
+          <label class="setting-row">
+            <div>
+              <strong>Show cluster code on leaf labels</strong>
+              <p>Append <code>[C#]</code> to every dendrogram label, like the source PNG.</p>
+            </div>
+            <input type="checkbox" id="setting-show-codes">
+          </label>
+          <label class="setting-row">
+            <div>
+              <strong>Reduce motion</strong>
+              <p>Disable transitions and smooth scrolling in the dendrogram.</p>
+            </div>
+            <input type="checkbox" id="setting-reduce-motion">
+          </label>
+          <div class="settings-actions">
+            <button type="button" class="btn btn-primary" id="settings-save-btn">Save preferences</button>
+            <button type="button" class="btn btn-soft" id="settings-reset-btn">Reset</button>
+          </div>
+        </div>
+        <div class="card info-card">
+          <h3 class="card-title">Linkage and data notes</h3>
+          <ul class="info-list">
+            <li><strong>Optimal leaf ordering</strong> is always applied, matching the source notebook. Leaf order comes from <code>leaves_list(Z)</code>.</li>
+            <li><strong>Single, complete, average and weighted</strong> linkage are valid for Gower dissimilarities.</li>
+            <li><strong>Weighted</strong> linkage (WPGMA) is provided as requested; it is not in the source notebook's method list.</li>
+            <li><strong>Ward*</strong> assumes squared Euclidean distances. Gower dissimilarity is not Euclidean in general. It is available with a warning because the source notebook computes Ward as well.</li>
+            <li><strong>Centroid and median</strong> linkage are not provided because they require Euclidean geometry and can produce inversions with non-Euclidean dissimilarities.</li>
+            <li><strong>Cut height</strong> uses <code>fcluster(Z, t=cutoff, criterion="distance")</code>: every merge with height ≤ cutoff joins its children into one cluster.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Focus mode floating panel: shows the control card or the membership card, one at a time -->
+<aside class="flowcard is-hidden" id="focus-flowcard" aria-label="Focus panel">
+  <div class="flowcard-head" id="flowcard-drag-handle" title="Drag to move the panel">
+    <div class="flowcard-title">
+      <span class="flowcard-grip" aria-hidden="true">⋮⋮</span>
+      <div>
+        <div class="flowcard-name">Focus panel</div>
+        <div class="flowcard-sub" id="flowcard-sub">Showing: Control card</div>
+      </div>
+    </div>
+    <div class="flowcard-head-actions">
+      <button type="button" class="icon-btn flowcard-min-btn" id="flowcard-collapse-btn" title="Minimize panel" aria-label="Minimize focus panel" aria-expanded="true">–</button>
+    </div>
+  </div>
+  <div class="flowcard-switch" role="group" aria-label="Choose which card to show">
+    <button type="button" class="flowcard-tab is-active" id="flowcard-tab-controls" data-flowcard-view="controls" aria-pressed="true">Control card</button>
+    <button type="button" class="flowcard-tab" id="flowcard-tab-membership" data-flowcard-view="membership" aria-pressed="false">Membership card</button>
+  </div>
+  <div class="flowcard-body">
+    <div class="flowcard-slot" id="flowcard-slot-controls"></div>
+    <div class="flowcard-slot is-hidden" id="flowcard-slot-membership"></div>
+  </div>
+</aside>
+
+<!-- Guide modal -->
+<div class="modal-root is-hidden" id="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+  <div class="modal-backdrop" data-close-guide="1"></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <div class="eyebrow">QUICK GUIDE</div>
+        <h2 id="guide-title">How to read the explorer</h2>
+      </div>
+      <button type="button" class="icon-btn modal-close" id="close-guide-btn" aria-label="Close guide">×</button>
+    </div>
+    <div class="modal-body">
+      <section>
+        <h3>1 · Gower matrix</h3>
+        <p>The uploaded CSV is a square Gower distance matrix. Values are never recomputed: the matrix you provide is the single source of truth. The app checks squareness, matching labels, unique names, no missing cells, symmetry (tolerance 1e-6), a zero diagonal and values inside [0, 1].</p>
+      </section>
+      <section>
+        <h3>2 · Linkage and optimal leaf ordering</h3>
+        <p>Each linkage method builds one hierarchical tree from the matrix. Optimal leaf ordering is always applied, so sibling subtrees are flipped to keep similar compounds close on the vertical axis. It changes leaf order only, not distances or memberships.</p>
+        <p class="modal-note"><strong>Ward*</strong> assumes squared Euclidean distances and is shown with a warning. Single, complete, average and weighted linkage are valid for Gower dissimilarity.</p>
+      </section>
+      <section>
+        <h3>3 · Cut height</h3>
+        <p>The vertical dashed line marks the active cut height. Every merge at or below that distance joins its children into one cluster. Moving the slider or typing a value cuts the cached linkage again; the linkage is never recomputed. “Max clusters” snaps the cut to an achievable cluster count from the same tree.</p>
+      </section>
+      <section>
+        <h3>4 · Reference compounds</h3>
+        <p>Pick compounds in <em>Reference compounds</em>, or start from the defaults found in your CSV. Each active reference gets its own colour. References that sit in the same cluster are combined into one group in the inspector, table and exports.</p>
+      </section>
+      <section>
+        <h3>5 · Branch Highlight</h3>
+        <ul class="guide-list">
+          <li><strong>Hover a compound label:</strong> its whole cluster at the active cutoff glows in the cluster colour, other branches dim, and the path above the cutoff glows amber as hierarchy context.</li>
+          <li><strong>Hover a branch:</strong> all descendant compounds glow. Links at or below the cutoff glow in their cluster colours. Links above the cutoff glow amber and dashed, so they are never mistaken for one cluster.</li>
+          <li><strong>Toggle off:</strong> hover traversal and glow are disabled. Zoom, pan, search and selection still work.</li>
+          <li><strong>Click a label:</strong> selects its cluster. Drag to pan. Ctrl + wheel (or the +/− buttons) zooms. Reset returns to 100%.</li>
+          <li><strong>Focus:</strong> shows the dendrogram card full screen. A floating panel switches between the control card and the membership card. Drag its header to move it, minimize it, or press Escape to exit.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>6 · Exports</h3>
+        <p><em>Export cluster CSV</em> saves the members of the selected cluster. <em>Export CSV</em> saves the full membership table. <em>Export XLSX</em> writes Summary, Cluster membership, Compound assignment, Reference groups and Cutoff comparison sheets.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="false"></div>
+<div id="chart-tooltip" class="chart-tooltip is-hidden" role="tooltip"></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
