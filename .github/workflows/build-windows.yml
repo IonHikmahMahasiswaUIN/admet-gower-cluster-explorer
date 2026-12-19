@@ -26,3 +26,11 @@ jobs:
         with:
           name: ADMET-Gower-Cluster-Explorer-windows
           path: dist/ADMET-Gower-Cluster-Explorer-windows.zip
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Windows build ${{ github.run_number }}
+          files: dist/ADMET-Gower-Cluster-Explorer-windows.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
