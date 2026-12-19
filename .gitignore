@@ -9,3 +9,6 @@ node_modules/
 /freebuff-sites-build/
 .cloud-attachments/
 SITE_ID.txt
+dist/
+build/
+*.spec.bak
