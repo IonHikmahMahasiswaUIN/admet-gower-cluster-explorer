@@ -9,6 +9,11 @@
 </head>
 <body>
   <div class="page-bg" aria-hidden="true"></div>
+  <div class="formula-deco" aria-hidden="true">
+    <span>d(i,j) = (Σ δijk·dijk)/(Σ δijk)</span>
+    <span>dijk = |xik − xjk| / Rk</span>
+    <span>dijk = 0 jika sama, 1 jika beda</span>
+  </div>
 
   <header class="topbar">
     <a class="brand" href="/" aria-label="GowerLab beranda">
@@ -39,7 +44,7 @@
         <h1>Cluster tools</h1>
         <p class="lead">Temukan kesamaan senyawa melalui matriks jarak Gower</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" href="/app">Unggah matriks Gower <span aria-hidden="true">→</span></a>
+          <a class="btn btn-primary btn-lg" href="/app">Import matriks Gower <span aria-hidden="true">→</span></a>
           <a class="btn btn-ghost btn-lg" href="#alur">Lihat alur Gower</a>
         </div>
         <ul class="hero-facts">
@@ -131,40 +136,13 @@
       </div>
     </section>
 
-    <!-- ================= RUMUS GOWER ================= -->
-    <section id="rumus" class="formula">
-      <div class="section-head">
-        <div>
-          <h2>Rumus Gower.</h2>
-        </div>
-        <p class="section-note">Jarak antar senyawa dihitung dari variabel numerik dan kategorik yang terisi, tanpa asumsi skala yang sama.</p>
-      </div>
-      <div class="formula-grid">
-        <article class="formula-card">
-          <span class="mini-label">JARAK GOWER</span>
-          <div class="formula-eq">d(i,j) = ( Σ δ<sub>ijk</sub> · d<sub>ijk</sub> ) / ( Σ δ<sub>ijk</sub> )</div>
-          <p class="formula-desc">Rata-rata kontribusi variabel yang tersedia untuk pasangan senyawa i dan j. Variabel yang kosong pada salah satu senyawa diabaikan (δ = 0).</p>
-        </article>
-        <article class="formula-card">
-          <span class="mini-label">VARIABEL NUMERIK</span>
-          <div class="formula-eq">d<sub>ijk</sub> = | x<sub>ik</sub> − x<sub>jk</sub> | / R<sub>k</sub></div>
-          <p class="formula-desc">Nilai dinormalisasi dengan rentang R_k = maks − min pada variabel k, sehingga kontribusi berada pada [0, 1].</p>
-        </article>
-        <article class="formula-card">
-          <span class="mini-label">VARIABEL KATEGORIK</span>
-          <div class="formula-eq">d<sub>ijk</sub> = 0 jika x<sub>ik</sub> = x<sub>jk</sub>, 1 jika berbeda</div>
-          <p class="formula-desc">Beda = 1, sama = 0. Semua kontribusi dirata-ratakan menjadi satu matriks jarak pada [0, 1].</p>
-        </article>
-      </div>
-    </section>
-
     <!-- ================= ALUR GOWER ================= -->
     <section id="alur" class="features">
       <div class="section-head">
         <div>
             <h2>Alur analisis Gower.</h2>
         </div>
-        <p class="section-note">Mulai dari data Excel ADMET untuk menghitung matriks Gower, atau unggah matriks Gower CSV yang sudah ada. Semua proses berjalan lokal di server ini.</p>
+        <p class="section-note">Mulai dari data Excel ADMET untuk menghitung matriks Gower, atau import matriks Gower CSV yang sudah ada. Semua proses berjalan lokal di server ini.</p>
       </div>
 
       <div class="feature-grid">
@@ -179,7 +157,7 @@
             </span>
           </div>
           <h3>Hitung Gower dari Excel</h3>
-          <p class="feature-desc">Unggah Excel data ADMET. Aplikasi menghitung matriks jarak Gower untuk variabel numerik dan kategorik, lalu matriksnya bisa disimpan sebagai CSV atau langsung dibuka di cluster explorer.</p>
+          <p class="feature-desc">Import Excel data ADMET. Aplikasi menghitung matriks jarak Gower untuk variabel numerik dan kategorik, lalu matriksnya bisa disimpan sebagai CSV atau langsung dibuka di cluster explorer.</p>
           <ul class="feature-list">
             <li>Seret &amp; lepas atau pilih berkas <b>.xlsx</b> atau <b>.xlsm</b></li>
             <li>Sheet dan kolom dideteksi otomatis; kolom awal, akhir, dan parameter bisa diubah</li>
@@ -202,7 +180,7 @@
             </span>
           </div>
           <h3>Clustering Hasil Gower</h3>
-          <p class="feature-desc">Sudah punya matriks jarak Gower? Unggah CSV, pilih senyawa referensi, lalu lihat cluster mana yang memuatnya beserta seluruh anggotanya. Data contoh juga tersedia.</p>
+          <p class="feature-desc">Sudah punya matriks jarak Gower? Import CSV, pilih senyawa referensi, lalu lihat cluster mana yang memuatnya beserta seluruh anggotanya. Data contoh juga tersedia.</p>
           <ul class="feature-list">
             <li>Seret &amp; lepas atau pilih berkas <b>.csv</b> matriks jarak</li>
             <li>Pilih satu atau beberapa senyawa referensi dan cut-off</li>
@@ -251,7 +229,7 @@
       </header>
 
       <ol class="stepper" id="stepper">
-        <li data-step="1" class="active"><span>1</span> Unggah berkas</li>
+        <li data-step="1" class="active"><span>1</span> Import berkas</li>
         <li data-step="2"><span>2</span> Atur input</li>
         <li data-step="3"><span>3</span> Hasil</li>
       </ol>
@@ -261,7 +239,7 @@
         <div class="step" data-step="1" id="stepUpload">
           <div class="error-banner" id="uploadError" hidden role="alert"></div>
           <div class="upload-layout">
-            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Unggah berkas Excel">
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Import berkas Excel">
               <input type="file" id="fileInput" hidden accept=".xlsx,.xlsm">
               <div class="drop-icon" aria-hidden="true">
                 <svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

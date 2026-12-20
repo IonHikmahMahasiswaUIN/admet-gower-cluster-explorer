@@ -303,7 +303,7 @@
   $("gxRun").addEventListener("click", async () => {
     hideError("gxError");
     if (!state.token) {
-      showError("gxError", "Berkas belum diunggah. Kembali ke langkah unggah.");
+      showError("gxError", "Berkas belum diimport. Kembali ke langkah import.");
       return;
     }
     const payload = {

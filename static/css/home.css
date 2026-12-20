@@ -738,6 +738,35 @@ img { max-width: 100%; display: block; }
   .field-row.three { grid-template-columns: 1fr; }
 }
 
+/* ================= FORMULA DECORATION ================= */
+.formula-deco {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  opacity: .06;
+  font-family: var(--font-mono);
+  font-size: clamp(18px, 2.2vw, 30px);
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: .02em;
+  text-align: center;
+  transform: rotate(-12deg);
+  user-select: none;
+}
+.formula-deco span {
+  display: block;
+  padding: 6px 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  background: rgba(255, 253, 249, .45);
+}
+
 /* ================= FORMULA GOWER ================= */
 .formula { width: min(1240px, 100%); margin: 0 auto 20px; padding: 0 32px 34px; }
 .formula .section-head { margin-bottom: 22px; }

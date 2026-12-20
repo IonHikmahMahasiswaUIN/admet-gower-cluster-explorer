@@ -330,7 +330,7 @@ async def gower_inspect(file: UploadFile = File(...)) -> dict[str, Any]:
 def gower_compute(req: GowerComputeRequest) -> dict[str, Any]:
     upload = GOWER_UPLOADS.get(req.token)
     if not upload:
-        raise HTTPException(status_code=400, detail="Sesi unggahan tidak ditemukan. Unggah ulang berkas Excel.")
+        raise HTTPException(status_code=400, detail="Sesi import tidak ditemukan. Import ulang berkas Excel.")
     try:
         result = gower_calc.compute_gower(
             upload["workbook"], req.sheet, req.kolom_awal, req.kolom_akhir, req.kolom_variabel

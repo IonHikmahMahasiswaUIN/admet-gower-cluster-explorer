@@ -334,7 +334,7 @@ def build_template_xlsx() -> bytes:
         ("5. Jangan memakai nama senyawa atau nama variabel yang sama dua kali.", False),
         ("6. Nama sheet data: 'ADMET dh di kode' (boleh diganti, lalu pilih di aplikasi).", False),
         ("", False),
-        ("Saat mengunggah di aplikasi, isi input berikut:", True),
+        ("Saat import di aplikasi, isi input berikut:", True),
         ("• Kolom awal: kolom huruf untuk senyawa pertama, contoh D.", False),
         ("• Kolom akhir: kolom huruf untuk senyawa terakhir yang dipakai, contoh I untuk templat ini.", False),
         ("• Kolom parameter: kolom huruf untuk nama variabel, contoh B.", False),
