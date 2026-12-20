@@ -2,6 +2,9 @@ name: Build Windows executable
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'build-trigger-*'
 
 permissions:
   contents: write
