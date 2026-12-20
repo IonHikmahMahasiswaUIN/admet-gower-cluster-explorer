@@ -20,20 +20,34 @@ jobs:
         run: python -m pip install -r requirements-desktop.txt
       - name: Build with PyInstaller
         run: pyinstaller admet_desktop.spec
-      - name: Zip output
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          }
+          & $iscc "installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+      - name: Zip portable output
         shell: pwsh
         run: |
           Compress-Archive -Path "dist/ADMET Gower Cluster Explorer" -DestinationPath "dist/ADMET-Gower-Cluster-Explorer-windows.zip" -Force
-      - name: Upload artifact
+      - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ADMET-Gower-Cluster-Explorer-windows
-          path: dist/ADMET-Gower-Cluster-Explorer-windows.zip
+          path: |
+            dist/ADMET-Gower-Cluster-Explorer-Setup.exe
+            dist/ADMET-Gower-Cluster-Explorer-windows.zip
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Windows build ${{ github.run_number }}
-          files: dist/ADMET-Gower-Cluster-Explorer-windows.zip
+          files: |
+            dist/ADMET-Gower-Cluster-Explorer-Setup.exe
+            dist/ADMET-Gower-Cluster-Explorer-windows.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

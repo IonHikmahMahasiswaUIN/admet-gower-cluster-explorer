@@ -29,6 +29,7 @@ datas = [
     ("backend", "backend"),
     ("static", "static"),
     ("sample_data", "sample_data"),
+    ("assets", "assets"),
 ]
 
 a = Analysis(
@@ -65,6 +66,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon="assets/icon.ico",
 )
 
 coll = COLLECT(

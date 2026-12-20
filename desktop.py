@@ -8,6 +8,7 @@ sees an empty or half-loaded UI.
 
 from __future__ import annotations
 
+import base64
 import os
 import socket
 import sys
@@ -80,6 +81,10 @@ LOADING_HTML = """<!doctype html>
     user-select: none; overflow: hidden;
   }
   .card { text-align: center; padding: 28px 36px; }
+  .logo {
+    width: 64px; height: 64px; margin: 0 auto 14px; display: block;
+    border-radius: 15px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+  }
   .spinner {
     width: 46px; height: 46px; margin: 0 auto 18px;
     border: 4px solid rgba(148, 163, 184, 0.25);
@@ -96,6 +101,7 @@ LOADING_HTML = """<!doctype html>
 </head>
 <body>
   <div class="card">
+    <img class="logo" src="__APP_ICON__" alt="">
     <div class="spinner"></div>
     <h1>Memuat ADMET Gower Cluster Explorer</h1>
     <p>Menyiapkan mesin clustering dan antarmuka<span class="dots"></span></p>
@@ -129,6 +135,72 @@ ERROR_HTML = """<!doctype html>
 </body>
 </html>
 """
+
+
+def _app_icon_data_url() -> str:
+    """Return the bundled app icon as a data URL for the splash HTML."""
+    for name in ("icon-256.png", "icon.png"):
+        path = os.path.join(BASE_DIR, "assets", name)
+        try:
+            with open(path, "rb") as fh:
+                encoded = base64.b64encode(fh.read()).decode("ascii")
+            return f"data:image/png;base64,{encoded}"
+        except OSError:
+            continue
+    return ""
+
+
+def _loading_html() -> str:
+    return LOADING_HTML.replace("__APP_ICON__", _app_icon_data_url())
+
+
+class DesktopApi:
+    """Bridge for native file saving exposed to the frontend as pywebview.api."""
+
+    def __init__(self) -> None:
+        self._last_dir = ""
+
+    def save_file(self, filename: str, data_base64: str) -> dict:
+        """Open a Save As dialog and write the exported bytes to the chosen path."""
+        try:
+            safe_name = os.path.basename(str(filename or "").replace("\\", "/")) or "export.bin"
+            raw = base64.b64decode(data_base64 or "")
+            window = MAIN_WINDOW or (webview.windows[0] if webview.windows else None)
+            if window is None:
+                return {"ok": False, "error": "No active window."}
+            ext = os.path.splitext(safe_name)[1].lower()
+            file_types = {
+                ".xlsx": ("Excel Workbook (*.xlsx)", "All files (*.*)"),
+                ".csv": ("CSV file (*.csv)", "All files (*.*)"),
+            }.get(ext, ("All files (*.*)",))
+            dialog_enum = getattr(webview, "FileDialog", None)
+            dialog_type = dialog_enum.SAVE if dialog_enum is not None else webview.SAVE_DIALOG
+            result = window.create_file_dialog(
+                dialog_type,
+                directory=self._last_dir,
+                save_filename=safe_name,
+                file_types=file_types,
+            )
+            if not result:
+                return {"ok": False, "cancelled": True}
+            path = result[0] if isinstance(result, (list, tuple)) else result
+            if not path:
+                return {"ok": False, "cancelled": True}
+            if ext and not os.path.splitext(path)[1]:
+                path = path + ext
+            folder = os.path.dirname(path)
+            if folder:
+                os.makedirs(folder, exist_ok=True)
+            with open(path, "wb") as fh:
+                fh.write(raw)
+            self._last_dir = folder
+            return {"ok": True, "path": path, "cancelled": False}
+        except Exception as exc:  # noqa: BLE001 - reported to the frontend toast
+            return {"ok": False, "error": str(exc) or exc.__class__.__name__}
+
+
+api = DesktopApi()
+MAIN_WINDOW = None
 
 
 def find_free_port() -> int:
@@ -177,7 +249,7 @@ def wait_for_server(url: str, errors: list[str], timeout: float = 180.0) -> bool
 
 
 def bootstrap(port: int) -> None:
-    global splash
+    global splash, MAIN_WINDOW
 
     url = f"http://127.0.0.1:{port}/"
     errors: list[str] = []
@@ -205,13 +277,14 @@ def bootstrap(port: int) -> None:
         pass
 
     time.sleep(0.25)
-    webview.create_window(
+    MAIN_WINDOW = webview.create_window(
         "ADMET Gower Cluster Explorer",
         url,
         width=1360,
         height=860,
         min_size=(1024, 680),
         text_select=False,
+        js_api=api,
     )
 
     try:
@@ -226,10 +299,20 @@ def bootstrap(port: int) -> None:
 def main() -> None:
     global splash
 
+    if sys.platform == "win32":
+        try:
+            import ctypes
+
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+                "IonHikmahMahasiswaUIN.ADMETGowerClusterExplorer"
+            )
+        except Exception:
+            pass
+
     port = find_free_port()
     splash = webview.create_window(
         "Memuat ADMET Gower Cluster Explorer",
-        html=LOADING_HTML,
+        html=_loading_html(),
         width=420,
         height=250,
         resizable=False,

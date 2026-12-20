@@ -42,6 +42,80 @@ export async function apiUpload(path, file) {
   return handleJson(res);
 }
 
+// ------------------------------------------------------------- Save As bridge
+// In the desktop app (pywebview) the export bytes are handed to a native Save As
+// dialog exposed by desktop.py. In a normal browser the anchor download stays.
+
+function desktopSaveApi() {
+  return window.pywebview && window.pywebview.api && typeof window.pywebview.api.save_file === 'function'
+    ? window.pywebview.api
+    : null;
+}
+
+function waitForDesktopApi(timeout = 5000) {
+  return new Promise((resolve) => {
+    const start = Date.now();
+    const check = () => {
+      if (desktopSaveApi()) { resolve(true); return; }
+      if (Date.now() - start >= timeout) { resolve(false); return; }
+      setTimeout(check, 60);
+    };
+    if (window.pywebview && typeof window.pywebview === 'object') {
+      document.addEventListener('pywebviewready', () => resolve(true), { once: true });
+    }
+    check();
+  });
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const comma = result.indexOf(',');
+      resolve(comma >= 0 ? result.slice(comma + 1) : result);
+    };
+    reader.onerror = () => reject(reader.error || new Error('Could not read export data.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function browserDownload(filename, blob) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+
+/**
+ * Save an exported file. Returns { filename, cancelled, path }.
+ * Desktop: native Save As dialog. Browser: normal download.
+ */
+export async function saveFile(filename, blob) {
+  if (typeof window !== 'undefined' && window.pywebview) {
+    let api = desktopSaveApi();
+    if (!api) {
+      await waitForDesktopApi();
+      api = desktopSaveApi();
+    }
+    if (api) {
+      const dataBase64 = await blobToBase64(blob);
+      const result = await api.save_file(filename, dataBase64);
+      if (!result || result.ok !== true) {
+        if (result && result.cancelled) return { filename, cancelled: true, path: null };
+        throw new Error((result && result.error) || 'The file could not be saved.');
+      }
+      return { filename, cancelled: false, path: result.path || filename };
+    }
+  }
+  browserDownload(filename, blob);
+  return { filename, cancelled: false, path: null };
+}
+
 export async function apiDownload(path, body) {
   const res = await fetch(path, {
     method: 'POST',
@@ -61,13 +135,5 @@ export async function apiDownload(path, body) {
   const disposition = res.headers.get('Content-Disposition') || '';
   const match = /filename="?([^";]+)"?/i.exec(disposition);
   const filename = match ? match[1] : 'export.xlsx';
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 3000);
-  return filename;
+  return saveFile(filename, blob);
 }

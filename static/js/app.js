@@ -1,5 +1,5 @@
 /** ADMET Gower Cluster Explorer — frontend controller. */
-import { apiDownload, apiGet, apiPost, apiUpload } from './api.js';
+import { apiDownload, apiGet, apiPost, apiUpload, saveFile } from './api.js';
 import { DendrogramView } from './dendrogram.js';
 import { buildClusterIndex, buildTree, hoverLeaf, hoverMerge } from './tree-logic.js';
 
@@ -1156,20 +1156,21 @@ function csvEscape(value) {
   return s;
 }
 
-function downloadCsv(filename, rows) {
-  const text = `\uFEFF${rows.map((row) => row.map(csvEscape).join(',')).join('\r\n')}\r\n`;
-  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+function exportResultToast(result) {
+  if (result && result.cancelled) {
+    toast('Export cancelled.', 'info');
+    return;
+  }
+  toast(`Exported ${result.filename}`, 'success');
 }
 
-function exportTableCsv() {
+async function downloadCsv(filename, rows) {
+  const text = `\uFEFF${rows.map((row) => row.map(csvEscape).join(',')).join('\r\n')}\r\n`;
+  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+  return saveFile(filename, blob);
+}
+
+async function exportTableCsv() {
   const a = state.analysis;
   if (!a) { toast('No clustering result to export.', 'error'); return; }
   const rows = [['Cluster', 'Compound count', 'Reference compounds', 'Member compounds', 'Status']];
@@ -1177,11 +1178,14 @@ function exportTableCsv() {
     rows.push([c.code, c.size, c.references.join(', '), c.members.join(' · '), c.status]);
   }
   const name = `cluster_membership_${state.method}_cut${filenameCutoff(state.cutoff)}.csv`;
-  downloadCsv(name, rows);
-  toast(`Exported ${name}`, 'success');
+  try {
+    exportResultToast(await downloadCsv(name, rows));
+  } catch (err) {
+    toast(err.message || 'CSV export failed.', 'error');
+  }
 }
 
-function exportClusterCsv() {
+async function exportClusterCsv() {
   const a = state.analysis;
   if (!a) { toast('No clustering result to export.', 'error'); return; }
   const c = a.clusters.find((x) => x.id === state.selectedCluster);
@@ -1193,8 +1197,11 @@ function exportClusterCsv() {
     rows.push([member, c.code, c.size, isRef ? 'Yes' : 'No', co.join(', ')]);
   }
   const name = `cluster_${c.code}_${state.method}_cut${filenameCutoff(state.cutoff)}.csv`;
-  downloadCsv(name, rows);
-  toast(`Exported ${name}`, 'success');
+  try {
+    exportResultToast(await downloadCsv(name, rows));
+  } catch (err) {
+    toast(err.message || 'CSV export failed.', 'error');
+  }
 }
 
 async function exportXlsx() {
@@ -1205,13 +1212,13 @@ async function exportXlsx() {
   btn.classList.add('export-btn-loading');
   btn.textContent = 'PREPARING…';
   try {
-    const filename = await apiDownload('/api/export/xlsx', {
+    const result = await apiDownload('/api/export/xlsx', {
       method: state.method,
       cutoff: state.cutoff,
       references: state.references,
       comparison_cutoffs: state.comparison.cutoffs,
     });
-    toast(`Exported ${filename}`, 'success');
+    exportResultToast(result);
   } catch (err) {
     toast(err.message || 'XLSX export failed.', 'error');
   } finally {
@@ -1439,7 +1446,7 @@ function removeComparisonCutoff(raw) {
   loadComparison();
 }
 
-function exportComparisonCsv() {
+async function exportComparisonCsv() {
   const data = state.comparison.data;
   if (!data) { toast('Comparison data is not ready yet.', 'error'); return; }
   const rows = [['Cutoff', 'Clusters', 'Singletons', 'Largest cluster', 'Reference clusters', 'Membership changes vs previous cutoff']];
@@ -1462,8 +1469,11 @@ function exportComparisonCsv() {
     ]);
   }
   const name = `cutoff_comparison_${state.method}.csv`;
-  downloadCsv(name, rows);
-  toast(`Exported ${name}`, 'success');
+  try {
+    exportResultToast(await downloadCsv(name, rows));
+  } catch (err) {
+    toast(err.message || 'CSV export failed.', 'error');
+  }
 }
 
 // --------------------------------------------------------------------- search

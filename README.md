@@ -16,7 +16,8 @@ Backend: FastAPI + SciPy/NumPy/Pandas. Frontend: HTML, CSS, JavaScript ES module
 - **Perbandingan cutoff** — 0.10/0.15/0.20/0.25 (dapat ditambah/dihapus), jumlah cluster, singleton, penempatan referensi, perubahan anggota (added/removed/Jaccard), dan stabilitas referensi.
 - **Header panel, hide, dan Focus** — judul, kartu dataset, dan kartu kontrol berada di dalam header; ketiganya dapat disembunyikan (panel header dan inspector default tampil, cutoff comparison default tersembunyi). Tombol **FOCUS** menampilkan kartu Dendrogram layar penuh dengan panel melayang yang bergantian menampilkan Control card atau Membership card (satu per satu).
 - **Responsif laptop & ponsel** — pada layar 901–1500 px seluruh antarmuka diperkecil bertahap seperti zoom-out browser (95% turun sampai 75%) sehingga tata letak desktop lebih leluasa di laptop kecil; pada ≤900 px menjadi satu kolom dengan rel ikon; pada ≤640 px sidebar menjadi bilah navigasi bawah, kartu satu kolom, toolbar dendrogram vertikal, dendrogram muat di layar tanpa geser, dan Focus memakai panel bawah (bottom sheet).
-- **Ekspor** — CSV tabel keanggotaan, CSV cluster terpilih, CSV perbandingan cutoff, dan XLSX lima sheet (Summary, Cluster membership, Compound assignment, Reference groups, Cutoff comparison).
+- **Ekspor** — CSV tabel keanggotaan, CSV cluster terpilih, CSV perbandingan cutoff, dan XLSX lima sheet (Summary, Cluster membership, Compound assignment, Reference groups, Cutoff comparison). Di aplikasi desktop, setiap ekspor membuka dialog **Save As** bawaan Windows.
+- **Aplikasi desktop Windows** — exe mandiri (PyInstaller + pywebview) dengan splash screen, ikon aplikasi, dan wizard installer Inno Setup (shortcut Start menu dan desktop, uninstaller).
 
 ## Ketidaksesuaian pada input (dicatat sebelum implementasi)
 
@@ -33,6 +34,10 @@ Backend: FastAPI + SciPy/NumPy/Pandas. Frontend: HTML, CSS, JavaScript ES module
 ```text
 .
 ├── run.py                         # Launcher lokal (HOST/PORT via env)
+├── desktop.py                     # Entry point desktop pywebview + splash + Save As
+├── admet_desktop.spec             # Konfigurasi PyInstaller (icon, datas)
+├── installer.iss                  # Skrip wizard installer Inno Setup
+├── assets/                        # Ikon aplikasi (.ico/.png) dan gambar wizard
 ├── requirements.txt               # Dependensi Python
 ├── package.json                   # Hanya "type": "module" + skrip tes Node (tanpa dependensi)
 ├── sample_data/
@@ -94,6 +99,15 @@ uvicorn backend.main:app --host 0.0.0.0 --port 3000
 
 Dokumentasi OpenAPI otomatis tersedia di `/docs`.
 
+## Aplikasi desktop Windows
+
+Rilis GitHub menyediakan dua paket:
+
+- **`ADMET-Gower-Cluster-Explorer-Setup.exe`** — wizard installer (disarankan). Membuat shortcut Start menu dan desktop, serta entri uninstaller di Control Panel.
+- **`ADMET-Gower-Cluster-Explorer-windows.zip`** — versi portable; ekstrak seluruh folder lalu jalankan `ADMET Gower Cluster Explorer.exe`.
+
+Panduan build lokal dan konfigurasi installer ada di [BUILD_WINDOWS.md](BUILD_WINDOWS.md).
+
 ### Endpoint REST
 
 | Metode | Path | Fungsi |
@@ -133,6 +147,7 @@ Rincian bukti ada di [docs/VALIDATION.md](docs/VALIDATION.md).
 - **EXPORT COMPARISON CSV**: ringkasan cutoff yang dibandingkan dan stabilitas referensi.
 - **EXPORT XLSX**: lima sheet — Summary, Cluster membership, Compound assignment, Reference groups, Cutoff comparison.
 - CSV memakai BOM UTF-8, pemisah koma, dan pelindung injeksi formula (`=`, `+`, `-`, `@` diberi awalan `'`). XLSX juga menetralkan sel teks berisiko formula.
+- Kompilasi XLSX tetap di backend (`backend/exports.py`); di aplikasi desktop, hasilnya dikirim ke `desktop.py` lalu disimpan lewat dialog Save As. Di browser, file diunduh seperti biasa.
 
 ## Dokumentasi lanjutan
 
