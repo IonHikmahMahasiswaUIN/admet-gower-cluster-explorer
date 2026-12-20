@@ -45,7 +45,7 @@
         <ul class="hero-facts">
           <li><b>4</b><span>metode linkage</span></li>
           <li><b>0–1</b><span>cut-off Gower</span></li>
-          <li><b>6+</b><span>format hasil unduhan</span></li>
+          <li><b>6+</b><span>format hasil simpan</span></li>
         </ul>
       </div>
 
@@ -125,9 +125,36 @@
         <div class="float-card float-card--b" data-parallax>
           <div class="float-card-inner">
             <span class="float-ico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg></span>
-            <div><b>CSV · PNG · PDF · XLSX</b><small>semua hasil siap unduh</small></div>
+            <div><b>CSV · PNG · PDF · XLSX</b><small>semua hasil siap simpan</small></div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- ================= RUMUS GOWER ================= -->
+    <section id="rumus" class="formula">
+      <div class="section-head">
+        <div>
+          <h2>Rumus Gower.</h2>
+        </div>
+        <p class="section-note">Jarak antar senyawa dihitung dari variabel numerik dan kategorik yang terisi, tanpa asumsi skala yang sama.</p>
+      </div>
+      <div class="formula-grid">
+        <article class="formula-card">
+          <span class="mini-label">JARAK GOWER</span>
+          <div class="formula-eq">d(i,j) = ( Σ δ<sub>ijk</sub> · d<sub>ijk</sub> ) / ( Σ δ<sub>ijk</sub> )</div>
+          <p class="formula-desc">Rata-rata kontribusi variabel yang tersedia untuk pasangan senyawa i dan j. Variabel yang kosong pada salah satu senyawa diabaikan (δ = 0).</p>
+        </article>
+        <article class="formula-card">
+          <span class="mini-label">VARIABEL NUMERIK</span>
+          <div class="formula-eq">d<sub>ijk</sub> = | x<sub>ik</sub> − x<sub>jk</sub> | / R<sub>k</sub></div>
+          <p class="formula-desc">Nilai dinormalisasi dengan rentang R_k = maks − min pada variabel k, sehingga kontribusi berada pada [0, 1].</p>
+        </article>
+        <article class="formula-card">
+          <span class="mini-label">VARIABEL KATEGORIK</span>
+          <div class="formula-eq">d<sub>ijk</sub> = 0 jika x<sub>ik</sub> = x<sub>jk</sub>, 1 jika berbeda</div>
+          <p class="formula-desc">Beda = 1, sama = 0. Semua kontribusi dirata-ratakan menjadi satu matriks jarak pada [0, 1].</p>
+        </article>
       </div>
     </section>
 
@@ -152,7 +179,7 @@
             </span>
           </div>
           <h3>Hitung Gower dari Excel</h3>
-          <p class="feature-desc">Unggah Excel data ADMET. Aplikasi menghitung matriks jarak Gower untuk variabel numerik dan kategorik, lalu matriksnya bisa diunduh sebagai CSV atau langsung dibuka di cluster explorer.</p>
+          <p class="feature-desc">Unggah Excel data ADMET. Aplikasi menghitung matriks jarak Gower untuk variabel numerik dan kategorik, lalu matriksnya bisa disimpan sebagai CSV atau langsung dibuka di cluster explorer.</p>
           <ul class="feature-list">
             <li>Seret &amp; lepas atau pilih berkas <b>.xlsx</b> atau <b>.xlsm</b></li>
             <li>Sheet dan kolom dideteksi otomatis; kolom awal, akhir, dan parameter bisa diubah</li>
@@ -160,7 +187,7 @@
           </ul>
           <div class="feature-foot">
             <button class="btn btn-primary" type="button" data-open="gower">Hitung Gower <span aria-hidden="true">→</span></button>
-            <a class="btn btn-ghost btn-sm" href="/api/template/excel" download>Unduh templat Excel</a>
+            <a class="btn btn-ghost btn-sm" href="/api/template/excel" download>Simpan templat Excel</a>
           </div>
         </article>
 
@@ -183,7 +210,7 @@
           </ul>
           <div class="feature-foot">
             <a class="btn btn-primary" href="/app">Buka cluster explorer <span aria-hidden="true">→</span></a>
-            <a class="link-btn" href="/api/template/gower" download>Unduh templat CSV</a>
+            <a class="link-btn" href="/api/template/gower" download>Simpan templat CSV</a>
           </div>
         </article>
       </div>
@@ -248,7 +275,7 @@
                 <button class="btn btn-primary" id="pickBtn" type="button">Pilih berkas</button>
                 <a class="btn btn-ghost" id="templateLink" href="/api/template/excel" download>
                   <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg>
-                  <span id="templateLabel">Unduh templat Excel</span>
+                  <span id="templateLabel">Simpan templat Excel</span>
                 </a>
               </div>
               <p class="drop-hint" id="dropHint">Format: .xlsx atau .xlsm · maks. 25 MB</p>
@@ -265,7 +292,7 @@
                 <li>Tidak boleh ada nama senyawa atau variabel yang ganda.</li>
                 <li>Format .xlsx atau .xlsm, ukuran maksimal 25 MB.</li>
               </ul>
-              <p class="format-note">Belum punya berkas? Unduh templat di samping, lalu isi dengan datamu.</p>
+              <p class="format-note">Belum punya berkas? Simpan templat di samping, lalu isi dengan datamu.</p>
             </aside>
           </div>
         </div>
@@ -347,7 +374,7 @@
               <p id="gxResSub">—</p>
             </div>
             <div class="result-downloads">
-              <button class="btn btn-primary btn-sm" type="button" id="gxCsvDownload">Unduh matriks Gower CSV</button>
+              <button class="btn btn-primary btn-sm" type="button" id="gxCsvDownload">Simpan matriks Gower CSV</button>
               <button class="btn btn-ghost btn-sm" type="button" id="gxOpenExplorer">Buka di cluster explorer →</button>
             </div>
           </div>

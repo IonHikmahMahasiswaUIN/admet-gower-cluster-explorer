@@ -446,4 +446,54 @@
     } catch (_) { /* tanpa sessionStorage, explorer tetap memakai dataset di server */ }
     window.location.href = "/app";
   });
+
+  /* ---------------- simpan templat (desktop Save As / browser download) ---------------- */
+  function filenameFromDisposition(disposition, fallback) {
+    const match = /filename="?([^";]+)"?/i.exec(disposition || "");
+    return match ? match[1] : fallback;
+  }
+
+  async function saveTemplateLink(link) {
+    const url = link.getAttribute("href");
+    if (!url) return;
+    const fallback = url.endsWith(".csv") ? "templat_gower_distance.csv" : "templat_hitung_gower.xlsx";
+    const originalHtml = link.innerHTML;
+    link.classList.add("is-loading");
+    link.setAttribute("aria-busy", "true");
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Gagal mengambil templat (HTTP ${res.status}).`);
+      const blob = await res.blob();
+      const filename = filenameFromDisposition(res.headers.get("Content-Disposition"), fallback);
+      const desktop = window.pywebview && window.pywebview.api;
+      if (desktop && typeof desktop.save_file === "function") {
+        const result = await desktop.save_file(filename, await blobToBase64(blob));
+        if (!result || result.ok !== true) {
+          if (!(result && result.cancelled)) {
+            const msg = (result && result.error) || "Templat tidak dapat disimpan.";
+            if (overlay && !overlay.hidden) showError("uploadError", msg);
+            else window.alert(msg);
+          }
+        }
+      } else {
+        browserDownload(filename, blob);
+      }
+    } catch (err) {
+      const msg = (err && err.message) || "Templat tidak dapat disimpan.";
+      if (overlay && !overlay.hidden) showError("uploadError", msg);
+      else window.alert(msg);
+    } finally {
+      link.classList.remove("is-loading");
+      link.removeAttribute("aria-busy");
+      link.innerHTML = originalHtml;
+    }
+  }
+
+  document.querySelectorAll('a[href^="/api/template/"]').forEach((link) => {
+    link.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      saveTemplateLink(link);
+    });
+  });
 })();

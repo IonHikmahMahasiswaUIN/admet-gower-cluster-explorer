@@ -264,18 +264,7 @@ def bootstrap(port: int) -> None:
             pass
         return
 
-    # Pre-load the bundled sample dataset so the explorer opens with data.
-    try:
-        request = urllib.request.Request(
-            url + "api/dataset/sample",
-            data=b"{}",
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        urllib.request.urlopen(request, timeout=60)
-    except Exception:
-        pass
-
+    # Explorer opens empty: no bundled sample is loaded automatically.
     time.sleep(0.25)
     MAIN_WINDOW = webview.create_window(
         "ADMET Gower Cluster Explorer",

@@ -737,3 +737,35 @@ img { max-width: 100%; display: block; }
   .dropzone { min-height: 260px; padding: 26px 18px; }
   .field-row.three { grid-template-columns: 1fr; }
 }
+
+/* ================= FORMULA GOWER ================= */
+.formula { width: min(1240px, 100%); margin: 0 auto 20px; padding: 0 32px 34px; }
+.formula .section-head { margin-bottom: 22px; }
+.formula-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.formula-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 22px 22px 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.formula-card .mini-label { color: var(--teal); }
+.formula-eq {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  padding: 12px 14px;
+  letter-spacing: .01em;
+  line-height: 1.5;
+}
+.formula-desc { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+@media (max-width: 900px) {
+  .formula-grid { grid-template-columns: 1fr; }
+}
