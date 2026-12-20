@@ -14,6 +14,13 @@ Aplikasi dibuka di browser pada `http://localhost:3000` setelah menjalankan `pyt
 - **Cutoff comparison**: perbandingan beberapa cutoff dan stabilitas referensi. Tersembunyi secara default; buka lewat tombol *SHOW CUTOFF COMPARISON* atau menu sidebar *Cutoff comparison*.
 - **Modal panduan**: tombol *OPEN GUIDE* membuka ringkasan 6 bagian; tutup dengan tombol × atau Escape.
 
+## 0. Menghitung Gower dari Excel (beranda)
+
+- Di beranda, klik **Hitung Gower** pada kartu *Hitung Gower dari Excel* untuk membuka modal tiga langkah.
+- **Langkah 1 — Unggah berkas**: seret & lepas atau pilih berkas `.xlsx`/`.xlsm` (maks. 25 MB). Format: nama senyawa di baris 1 mulai kolom D, nama variabel di kolom B mulai baris 2. Templat Excel dan templat CSV tersedia untuk diunduh.
+- **Langkah 2 — Atur input**: pilih sheet, lalu periksa/ubah kolom awal, kolom akhir, dan kolom parameter. Nilai awal terisi otomatis dari berkas.
+- **Langkah 3 — Hasil**: ringkasan jarak minimum/maksimum/rata-rata, pratinjau matriks 5 × 5, tombol **Unduh matriks Gower CSV** (di aplikasi desktop membuka dialog Save As), dan **Buka di cluster explorer** untuk memakai matriks sebagai dataset aktif.
+
 ## 1. Memuat data
 
 - Dataset contoh dimuat otomatis saat server mulai.

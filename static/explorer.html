@@ -341,37 +341,6 @@
         </div>
         <div class="upload-status is-hidden" id="upload-status" role="status"></div>
 
-        <div class="card" id="gower-calc-card">
-          <div class="card-head">
-            <div class="card-head-text">
-              <h3 class="card-title">Hitung matriks Gower dari Excel</h3>
-              <div class="card-sub">Unggah berkas Excel ADMET, lalu hitung matriks jarak Gower. Hasilnya langsung menjadi dataset aktif di explorer.</div>
-            </div>
-          </div>
-          <div class="dropzone-actions" style="margin-bottom:12px">
-            <button type="button" class="btn btn-primary" id="browse-excel-btn">Browse Excel</button>
-            <input type="file" id="excel-file-input" accept=".xlsx,.xlsm" hidden>
-          </div>
-          <div id="excel-inspect-status" class="upload-status is-hidden" role="status"></div>
-          <div id="excel-inspect-form" class="is-hidden">
-            <label class="select-wrap"><span>Sheet</span>
-              <select id="excel-sheet-select"></select>
-            </label>
-            <label class="select-wrap"><span>Kolom awal</span>
-              <input id="excel-kolom-awal" type="text" value="D" style="width:80px">
-            </label>
-            <label class="select-wrap"><span>Kolom akhir</span>
-              <input id="excel-kolom-akhir" type="text" value="EM" style="width:80px">
-            </label>
-            <label class="select-wrap"><span>Kolom parameter</span>
-              <input id="excel-kolom-var" type="text" value="B" style="width:80px">
-            </label>
-            <div style="margin-top:12px">
-              <button type="button" class="btn btn-primary" id="compute-gower-btn">Hitung Gower</button>
-            </div>
-          </div>
-        </div>
-
         <div class="card" id="active-dataset-card">
           <div class="card-head">
             <div class="card-head-text">

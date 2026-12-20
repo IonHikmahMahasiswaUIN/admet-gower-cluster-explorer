@@ -137,11 +137,11 @@
         <div>
             <h2>Alur analisis Gower.</h2>
         </div>
-        <p class="section-note">Explorer hanya memproses matriks jarak Gower berformat CSV. Siapkan matriksnya dulu, lalu unggah di explorer. Semua proses berjalan lokal di server ini.</p>
+        <p class="section-note">Mulai dari data Excel ADMET untuk menghitung matriks Gower, atau unggah matriks Gower CSV yang sudah ada. Semua proses berjalan lokal di server ini.</p>
       </div>
 
       <div class="feature-grid">
-        <article class="feature-card">
+        <article class="feature-card feature-card--excel">
           <div class="feature-top">
             <span class="feature-num">01</span>
             <span class="feature-icon" aria-hidden="true">
@@ -151,15 +151,16 @@
               </svg>
             </span>
           </div>
-          <h3>Siapkan matriks Gower</h3>
-          <p class="feature-desc">Explorer tidak menghitung jarak dari data mentah. Hitung matriks jarak Gower lebih dulu, lalu simpan sebagai CSV. Matriks berisi label senyawa yang sama di baris dan kolom, diagonal 0, dan nilai 0–1.</p>
+          <h3>Hitung Gower dari Excel</h3>
+          <p class="feature-desc">Unggah Excel data ADMET. Aplikasi menghitung matriks jarak Gower untuk variabel numerik dan kategorik, lalu matriksnya bisa diunduh sebagai CSV atau langsung dibuka di cluster explorer.</p>
           <ul class="feature-list">
-            <li>Hitung jarak Gower antar senyawa dari data ADMET di luar aplikasi</li>
-            <li>Susun matriks persegi: label baris = label kolom, simetris, diagonal 0</li>
-            <li>Simpan sebagai berkas <b>.csv</b>; contoh format ada di halaman explorer</li>
+            <li>Seret &amp; lepas atau pilih berkas <b>.xlsx</b> atau <b>.xlsm</b></li>
+            <li>Sheet dan kolom dideteksi otomatis; kolom awal, akhir, dan parameter bisa diubah</li>
+            <li>Hasil: matriks Gower CSV, ringkasan jarak, pratinjau matriks</li>
           </ul>
           <div class="feature-foot">
-            <span class="feature-meta">Tahap persiapan · di luar aplikasi</span>
+            <button class="btn btn-primary" type="button" data-open="gower">Hitung Gower <span aria-hidden="true">→</span></button>
+            <a class="btn btn-ghost btn-sm" href="/api/template/excel" download>Unduh templat Excel</a>
           </div>
         </article>
 
@@ -182,7 +183,7 @@
           </ul>
           <div class="feature-foot">
             <a class="btn btn-primary" href="/app">Buka cluster explorer <span aria-hidden="true">→</span></a>
-            <span class="feature-meta">Data contoh tersedia</span>
+            <a class="link-btn" href="/api/template/gower" download>Unduh templat CSV</a>
           </div>
         </article>
       </div>
@@ -204,6 +205,170 @@
     </div>
     <p>Dihitung lokal dengan logika notebook <i>Clustering Gower Otomatis</i>.</p>
   </footer>
+
+  <!-- ================= MODAL HITUNG GOWER ================= -->
+  <div class="overlay" id="overlay" hidden>
+    <div class="overlay-backdrop" data-close-modal></div>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header class="modal-head">
+        <div class="modal-title-wrap">
+          <span class="modal-badge">FITUR 01</span>
+          <div>
+            <h2 id="modalTitle">Hitung Gower dari Excel</h2>
+            <p id="modalSubtitle">Excel ADMET → matriks jarak Gower → CSV / explorer</p>
+          </div>
+        </div>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Tutup">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <ol class="stepper" id="stepper">
+        <li data-step="1" class="active"><span>1</span> Unggah berkas</li>
+        <li data-step="2"><span>2</span> Atur input</li>
+        <li data-step="3"><span>3</span> Hasil</li>
+      </ol>
+
+      <div class="modal-body" id="modalBody">
+        <!-- STEP 1: UPLOAD -->
+        <div class="step" data-step="1" id="stepUpload">
+          <div class="error-banner" id="uploadError" hidden role="alert"></div>
+          <div class="upload-layout">
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Unggah berkas Excel">
+              <input type="file" id="fileInput" hidden accept=".xlsx,.xlsm">
+              <div class="drop-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M24 32V12M16 20l8-8 8 8"/>
+                  <path d="M8 30v6a4 4 0 0 0 4 4h24a4 4 0 0 0 4-4v-6"/>
+                </svg>
+              </div>
+              <h3 id="dropTitle">Seret berkas Excel ke sini</h3>
+              <p id="dropText">atau klik area ini untuk memilih berkas .xlsx dari perangkatmu</p>
+              <div class="drop-actions">
+                <button class="btn btn-primary" id="pickBtn" type="button">Pilih berkas</button>
+                <a class="btn btn-ghost" id="templateLink" href="/api/template/excel" download>
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg>
+                  <span id="templateLabel">Unduh templat Excel</span>
+                </a>
+              </div>
+              <p class="drop-hint" id="dropHint">Format: .xlsx atau .xlsm · maks. 25 MB</p>
+            </div>
+
+            <aside class="format-card">
+              <span class="mini-label">PANDUAN FORMAT</span>
+              <h4>Format Excel yang diterima</h4>
+              <ul id="formatList">
+                <li>Nama senyawa di baris 1, mulai kolom D ke kanan.</li>
+                <li>Nama variabel ADMET di kolom B, mulai baris 2 ke bawah.</li>
+                <li>Nilai numerik atau teks di sel D2 dan seterusnya.</li>
+                <li>Sheet default: <b>ADMET dh di kode</b> (bisa diubah di langkah input).</li>
+                <li>Tidak boleh ada nama senyawa atau variabel yang ganda.</li>
+                <li>Format .xlsx atau .xlsm, ukuran maksimal 25 MB.</li>
+              </ul>
+              <p class="format-note">Belum punya berkas? Unduh templat di samping, lalu isi dengan datamu.</p>
+            </aside>
+          </div>
+        </div>
+
+        <!-- STEP 2: INPUT -->
+        <div class="step" data-step="2" id="stepInput" hidden>
+          <div class="file-bar">
+            <div class="file-chip">
+              <span class="file-ico file-ico--xlsx">XLSX</span>
+              <div><b id="gxFileName">—</b><small id="gxFileSize">—</small></div>
+            </div>
+            <button class="link-btn" type="button" id="gxChangeFile">Ganti berkas</button>
+          </div>
+          <div class="error-banner" id="gxError" hidden role="alert"></div>
+
+          <div class="input-grid">
+            <div class="form-card">
+              <div class="form-card-head">
+                <h3>Input yang dibutuhkan</h3>
+                <span class="auto-pill">Terisi otomatis</span>
+              </div>
+              <p class="muted-sm">Nilai di bawah dideteksi dari berkas. Ubah bila susunan kolom Excel-mu berbeda.</p>
+
+              <label class="field">
+                <span>Sheet data</span>
+                <select id="gxSheet"></select>
+              </label>
+
+              <div class="field-row three">
+                <label class="field">
+                  <span>Kolom awal</span>
+                  <input id="gxStart" type="text" value="D" maxlength="3" placeholder="D" autocomplete="off" spellcheck="false">
+                  <small>Kolom senyawa pertama</small>
+                </label>
+                <label class="field">
+                  <span>Kolom akhir</span>
+                  <input id="gxEnd" type="text" value="EM" maxlength="3" placeholder="EM" autocomplete="off" spellcheck="false">
+                  <small>Kolom senyawa terakhir</small>
+                </label>
+                <label class="field">
+                  <span>Kolom parameter</span>
+                  <input id="gxParam" type="text" value="B" maxlength="3" placeholder="B" autocomplete="off" spellcheck="false">
+                  <small>Kolom nama variabel ADMET</small>
+                </label>
+              </div>
+              <p class="hint-line">Gower dihitung dari semua variabel di antara kolom awal dan akhir. Variabel yang seluruh nilainya angka dihitung numerik; sisanya kategorik.</p>
+            </div>
+
+            <aside class="preview-card">
+              <span class="mini-label">DETEKSI BERKAS</span>
+              <h4>Isi lembar terpilih</h4>
+              <div class="stat-pair">
+                <div><b id="gxNSenyawa">–</b><span>senyawa</span></div>
+                <div><b id="gxNVar">–</b><span>variabel</span></div>
+              </div>
+              <div class="preview-block">
+                <span class="mini-label">Senyawa terdeteksi</span>
+                <div class="chip-row" id="gxSenyawaChips"></div>
+              </div>
+              <div class="preview-block">
+                <span class="mini-label">Variabel terdeteksi</span>
+                <div class="chip-row" id="gxVarChips"></div>
+              </div>
+            </aside>
+          </div>
+
+          <div class="modal-actions">
+            <button class="btn btn-ghost" type="button" id="gxBackToUpload">← Pilih berkas lain</button>
+            <button class="btn btn-primary btn-lg" type="button" id="gxRun">Hitung matriks Gower <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+
+        <!-- STEP 3: RESULT -->
+        <div class="step" data-step="3" id="stepResult" hidden>
+          <div class="result-top">
+            <div class="result-hero">
+              <span class="mini-label">HASIL HITUNG GOWER</span>
+              <h3 id="gxResTitle">—</h3>
+              <p id="gxResSub">—</p>
+            </div>
+            <div class="result-downloads">
+              <button class="btn btn-primary btn-sm" type="button" id="gxCsvDownload">Unduh matriks Gower CSV</button>
+              <button class="btn btn-ghost btn-sm" type="button" id="gxOpenExplorer">Buka di cluster explorer →</button>
+            </div>
+          </div>
+
+          <div class="error-banner" id="gxResultError" hidden role="alert"></div>
+
+          <div class="result-stats" id="gxStats"></div>
+
+          <div class="preview-card result-preview">
+            <span class="mini-label">PRATINJAU MATRIKS GOWER · 5 × 5</span>
+            <div class="matrix-preview" id="gxPreviewWrap"></div>
+          </div>
+
+          <div class="modal-actions">
+            <button class="btn btn-ghost" type="button" id="gxAgain">← Ubah input</button>
+            <button class="btn btn-primary" type="button" id="gxClose">Selesai</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
 
   <script src="js/home.js"></script>
 </body>

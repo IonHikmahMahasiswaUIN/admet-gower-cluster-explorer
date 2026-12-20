@@ -6,6 +6,7 @@ Backend: FastAPI + SciPy/NumPy/Pandas. Frontend: HTML, CSS, JavaScript ES module
 
 ## Fitur utama
 
+- **Hitung Gower dari Excel** — modal tiga langkah di beranda: unggah berkas `.xlsx`/`.xlsm` ADMET, atur sheet dan kolom (terisi otomatis), lalu hitung matriks jarak Gower. Variabel numerik dinormalkan dengan rentang, variabel kategorik memakai beda/sama, jarak = rata-rata kontribusi variabel yang terisi. Hasil menampilkan ringkasan jarak, pratinjau matriks 5 × 5, unduhan CSV (dialog Save As di aplikasi desktop), dan tombol untuk langsung membukanya di cluster explorer. Tersedia templat Excel dan templat CSV.
 - **Impor data & validasi** — unggah CSV lewat tombol atau drag-and-drop; laporan validasi menampilkan nama file, jumlah senyawa, dimensi, status, jumlah sel kosong, rentang Gower, status simetri, diagonal, dan duplikasi. File tidak valid ditolak dan dataset aktif tidak berubah.
 - **Mesin clustering** — Single, Complete, Average, Weighted, dan Ward* (dengan peringatan kompatibilitas). Linkage di-cache per metode; perubahan cutoff tidak pernah menghitung ulang linkage.
 - **Dendrogram interaktif** — horizontal, sumbu jarak Gower mengecil ke kanan (daun di kanan), zoom/pan/reset, pencarian senyawa, label cutoff aktif, pita cluster terpilih, tooltip, dan OLO selalu aktif.
@@ -119,6 +120,10 @@ Panduan build lokal dan konfigurasi installer ada di [BUILD_WINDOWS.md](BUILD_WI
 | POST | `/api/analyze` | Potong linkage di `cutoff` dan lacak `references` |
 | POST | `/api/compare` | Bandingkan beberapa `cutoffs` pada linkage yang sama |
 | POST | `/api/export/xlsx` | Unduh buku kerja XLSX |
+| GET | `/api/template/excel` | Unduh templat Excel hitung Gower |
+| GET | `/api/template/gower` | Unduh templat CSV matriks Gower |
+| POST | `/api/gower/inspect` | Baca berkas Excel (multipart `file`); deteksi sheet, senyawa, variabel |
+| POST | `/api/gower/compute` | Hitung matriks Gower dari token unggahan; pasang sebagai dataset aktif |
 
 ## Pengujian
 

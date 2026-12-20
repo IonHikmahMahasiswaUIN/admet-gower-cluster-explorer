@@ -1780,70 +1780,6 @@ async function loadSampleDataset() {
   }
 }
 
-// -------------------------------------------------------------------- gower calc
-let excelToken = null;
-
-async function handleExcelUpload(file) {
-  if (!file) return;
-  const name = file.name || 'uploaded.xlsx';
-  if (!/\.xlsx$/i.test(name) && !/\.xlsm$/i.test(name)) {
-    toast('Please choose an .xlsx file.', 'error');
-    return;
-  }
-  const status = $('excel-inspect-status');
-  status.classList.remove('is-hidden');
-  status.textContent = `Inspecting ${name}…`;
-  try {
-    const form = new FormData();
-    form.append('file', file);
-    const res = await fetch('/api/excel/inspect', { method: 'POST', body: form, headers: { Accept: 'application/json' } });
-    const data = await res.json();
-    if (!res.ok) throw new Error((data && data.detail && data.detail.message) || data.detail || 'Inspect failed');
-    excelToken = data.token;
-    const sel = $('excel-sheet-select');
-    sel.innerHTML = (data.sheets || []).map((s) => `<option value="${esc(s.nama_sheet)}">${esc(s.nama_sheet)} (${s.n_senyawa} compounds, ${s.n_variabel} vars)</option>`).join('');
-    if (data.default_sheet) sel.value = data.default_sheet;
-    const defSheet = (data.sheets || []).find((s) => s.nama_sheet === sel.value) || (data.sheets || [])[0];
-    if (defSheet) {
-      $('excel-kolom-awal').value = defSheet.kolom_awal || 'D';
-      $('excel-kolom-akhir').value = defSheet.kolom_akhir || 'EM';
-      $('excel-kolom-var').value = defSheet.kolom_variabel || 'B';
-    }
-    $('excel-inspect-form').classList.remove('is-hidden');
-    status.textContent = `Inspected ${data.filename} · ${data.sheets?.length || 0} sheet(s).`;
-    status.classList.add('upload-status--ok');
-  } catch (err) {
-    status.textContent = err.message || 'Inspect failed.';
-    status.classList.add('upload-status--error');
-    toast(err.message || 'Inspect failed.', 'error');
-  } finally {
-    $('excel-file-input').value = '';
-  }
-}
-
-async function computeGowerFromExcel() {
-  if (!excelToken) { toast('Upload an Excel file first.', 'error'); return; }
-  const btn = $('compute-gower-btn');
-  btn.disabled = true;
-  btn.textContent = 'Computing…';
-  try {
-    const res = await apiPost('/api/excel/gower', {
-      token: excelToken,
-      sheet: $('excel-sheet-select').value,
-      kolom_awal: $('excel-kolom-awal').value,
-      kolom_akhir: $('excel-kolom-akhir').value,
-      kolom_variabel: $('excel-kolom-var').value,
-    });
-    await applyDatasetResponse(res, 'Gower matrix computed');
-    showView('explorer');
-  } catch (err) {
-    toast(err.message || 'Gower computation failed.', 'error');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Hitung Gower';
-  }
-}
-
 // ---------------------------------------------------------------------- views
 function setNavActive(key) {
   document.querySelectorAll('.nav-item[data-nav]').forEach((btn) => {
@@ -2131,12 +2067,6 @@ function bindEvents() {
   });
   $('browse-csv-btn').addEventListener('click', () => $('csv-file-input').click());
   $('load-sample-btn').addEventListener('click', loadSampleDataset);
-  $('browse-excel-btn').addEventListener('click', () => $('excel-file-input').click());
-  $('excel-file-input').addEventListener('change', (event) => {
-    const file = event.target.files && event.target.files[0];
-    if (file) handleExcelUpload(file);
-  });
-  $('compute-gower-btn').addEventListener('click', computeGowerFromExcel);
   $('csv-file-input').addEventListener('change', (event) => {
     const file = event.target.files && event.target.files[0];
     if (file) handleFileUpload(file);
@@ -2258,6 +2188,15 @@ async function init() {
   $('zoom-level').textContent = '100%';
 
   try {
+    try {
+      const pending = sessionStorage.getItem('gowerlab.pendingCsv');
+      if (pending) {
+        sessionStorage.removeItem('gowerlab.pendingCsv');
+        const name = sessionStorage.getItem('gowerlab.pendingName') || 'gower_distance.csv';
+        sessionStorage.removeItem('gowerlab.pendingName');
+        await apiUpload('/api/dataset/upload', new File([pending], name, { type: 'text/csv' }));
+      }
+    } catch (_) { /* handoff opsional; lanjut dengan state server */ }
     const st = await apiGet('/api/state');
     state.methods = st.methods || [];
     renderMethodPills();

@@ -2,34 +2,25 @@
 
 from __future__ import annotations
 
-import os
-import shutil
-import tempfile
 import threading
 import uuid
 from pathlib import Path
 from typing import Any
 
 import numpy as np
-import pandas as pd
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import engine, exports, gower_compute
+from . import engine, exports, gower as gower_calc
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = ROOT / "static"
 SAMPLE_PATH = ROOT / "sample_data" / "gower_distance.csv"
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
-
-DATA_DIR = Path(tempfile.gettempdir()) / "gowerlab_data"
-UPLOAD_DIR = DATA_DIR / "uploads"
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-
-# Uploaded Excel workbooks kept between inspect and compute requests.
-EXCEL_UPLOADS: dict[str, dict[str, Any]] = {}
+GOWER_UPLOADS: dict[str, dict[str, Any]] = {}
+GOWER_UPLOAD_LIMIT = 8
 
 # ---------------------------------------------------------------------------
 # In-memory session store (dataset + cached linkage matrices)
@@ -174,6 +165,14 @@ class ExportRequest(BaseModel):
     comparison_cutoffs: list[float] = Field(default_factory=list)
 
 
+class GowerComputeRequest(BaseModel):
+    token: str
+    sheet: str
+    kolom_awal: str = "D"
+    kolom_akhir: str = "EM"
+    kolom_variabel: str = "B"
+
+
 # ---------------------------------------------------------------------------
 # Routes: state and datasets
 # ---------------------------------------------------------------------------
@@ -219,133 +218,6 @@ def load_sample_dataset() -> Any:
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _dataset_response(ds, ds.report)
-
-
-# ---------------------------------------------------------------------------
-# Routes: Gower computation from Excel ADMET workbooks
-# ---------------------------------------------------------------------------
-
-@app.post("/api/excel/inspect")
-async def excel_inspect(file: UploadFile = File(...)) -> Any:
-    filename = Path(file.filename or "uploaded.xlsx").name
-    ekst = os.path.splitext(filename)[1].lower()
-    if ekst not in {".xlsx", ".xlsm"}:
-        raise HTTPException(status_code=400, detail="Format berkas tidak didukung. Data clustering harus berekstensi .xlsx atau .xlsm.")
-    data = await file.read()
-    if not data:
-        raise HTTPException(status_code=400, detail="Berkas kosong. Pilih berkas yang berisi data.")
-    if len(data) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail="Ukuran berkas melebihi batas 25 MB.")
-    token = uuid.uuid4().hex
-    jalur = UPLOAD_DIR / f"{token}{ekst}"
-    jalur.write_bytes(data)
-    try:
-        meta = gower_compute.inspeksi_excel(str(jalur))
-    except Exception as exc:
-        try:
-            os.remove(jalur)
-        except OSError:
-            pass
-        raise HTTPException(status_code=400, detail=f"Gagal membaca berkas Excel: {str(exc).strip() or exc.__class__.__name__}")
-    EXCEL_UPLOADS[token] = {"path": str(jalur), "filename": filename, "size": len(data)}
-    return {"token": token, "filename": filename, "size": len(data), **meta}
-
-
-class ExcelGowerRequest(BaseModel):
-    token: str
-    sheet: str
-    kolom_awal: str = "D"
-    kolom_akhir: str = "EM"
-    kolom_variabel: str = "B"
-
-
-@app.post("/api/excel/gower")
-def excel_gower(req: ExcelGowerRequest) -> Any:
-    unggahan = EXCEL_UPLOADS.get(req.token)
-    if not unggahan:
-        raise HTTPException(status_code=400, detail="Sesi unggahan tidak ditemukan. Unggah ulang berkas Excel.")
-    try:
-        gower_tabel, _data, info = gower_compute.muat_excel_menjadi_gower(
-            unggahan["path"],
-            req.sheet,
-            req.kolom_awal,
-            req.kolom_akhir,
-            req.kolom_variabel,
-        )
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=str(exc).strip() or exc.__class__.__name__)
-
-    # Turn the computed matrix into a validated Gower CSV and install it.
-    csv_bytes = gower_compute.gower_table_to_csv_bytes(gower_tabel)
-    report, validated = engine.validate_csv_bytes(csv_bytes, unggahan["filename"].rsplit(".", 1)[0] + "_gower.csv")
-    if validated is None:
-        raise HTTPException(status_code=422, detail="Matriks Gower hasil perhitungan tidak valid.")
-    # Use a friendly filename for the installed dataset.
-    out_name = f"{Path(unggahan['filename']).stem}_gower.csv"
-    report["filename"] = out_name
-    # Re-validate with the chosen filename for a clean report.
-    report2, validated2 = engine.validate_csv_bytes(csv_bytes, out_name)
-    if validated2 is None:
-        report2 = report
-        validated2 = validated
-    with store.lock:
-        ds = store._install(out_name, "upload", validated2, report2)
-    # Mark source as gower computation for clarity.
-    return {
-        "ok": True,
-        "dataset": ds.meta(),
-        "report": report2,
-        "defaults": engine.defaults(ds),
-        "info": info,
-    }
-
-
-@app.post("/api/dataset/gower")
-async def gower_from_upload(
-    file: UploadFile = File(...),
-    sheet: str = Form(""),
-    kolom_awal: str = Form("D"),
-    kolom_akhir: str = Form("EM"),
-    kolom_variabel: str = Form("B"),
-) -> Any:
-    """One-shot endpoint: upload an Excel workbook and compute its Gower matrix."""
-    filename = Path(file.filename or "uploaded.xlsx").name
-    ekst = os.path.splitext(filename)[1].lower()
-    if ekst not in {".xlsx", ".xlsm"}:
-        raise HTTPException(status_code=400, detail="Format berkas tidak didukung.")
-    data = await file.read()
-    if not data:
-        raise HTTPException(status_code=400, detail="Berkas kosong.")
-    if len(data) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail="Ukuran berkas melebihi batas 25 MB.")
-    tmp = UPLOAD_DIR / f"{uuid.uuid4().hex}{ekst}"
-    tmp.write_bytes(data)
-    try:
-        meta = gower_compute.inspeksi_excel(str(tmp))
-        chosen_sheet = sheet or meta.get("default_sheet") or (meta["sheets"][0]["nama_sheet"] if meta.get("sheets") else None)
-        if not chosen_sheet:
-            raise ValueError("Tidak ada sheet yang dapat diproses.")
-        gower_tabel, _data, info = gower_compute.muat_excel_menjadi_gower(
-            str(tmp), chosen_sheet, kolom_awal, kolom_akhir, kolom_variabel
-        )
-    except Exception as exc:
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
-        raise HTTPException(status_code=400, detail=str(exc).strip() or exc.__class__.__name__)
-    try:
-        os.remove(tmp)
-    except OSError:
-        pass
-    csv_bytes = gower_compute.gower_table_to_csv_bytes(gower_tabel)
-    out_name = f"{Path(filename).stem}_gower.csv"
-    report, validated = engine.validate_csv_bytes(csv_bytes, out_name)
-    if validated is None:
-        raise HTTPException(status_code=422, detail="Matriks Gower hasil perhitungan tidak valid.")
-    with store.lock:
-        ds = store._install(out_name, "upload", validated, report)
-    return {"ok": True, "dataset": ds.meta(), "report": report, "defaults": engine.defaults(ds), "info": info}
 
 
 # ---------------------------------------------------------------------------
@@ -408,6 +280,76 @@ def post_export_xlsx(req: ExportRequest) -> Response:
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+# ---------------------------------------------------------------------------
+# Routes: hitung Gower dari Excel + templat
+# ---------------------------------------------------------------------------
+
+@app.get("/api/template/excel")
+def template_excel() -> Response:
+    return Response(
+        content=gower_calc.build_template_xlsx(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="templat_hitung_gower.xlsx"'},
+    )
+
+
+@app.get("/api/template/gower")
+def template_gower() -> Response:
+    return Response(
+        content=gower_calc.build_gower_template_csv().encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="templat_gower_distance.csv"'},
+    )
+
+
+@app.post("/api/gower/inspect")
+async def gower_inspect(file: UploadFile = File(...)) -> dict[str, Any]:
+    filename = Path(file.filename or "data.xlsx").name
+    if not filename.lower().endswith((".xlsx", ".xlsm")):
+        raise HTTPException(status_code=400, detail="Format berkas tidak didukung. Pilih berkas Excel (.xlsx atau .xlsm).")
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="Berkas kosong. Pilih berkas yang berisi data.")
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=400, detail="Ukuran berkas melebihi batas 25 MB.")
+    try:
+        workbook = gower_calc.parse_workbook(data)
+        inspection = gower_calc.inspect_workbook(workbook)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Gagal membaca berkas Excel: {exc}") from exc
+    token = uuid.uuid4().hex
+    while len(GOWER_UPLOADS) >= GOWER_UPLOAD_LIMIT:
+        GOWER_UPLOADS.pop(next(iter(GOWER_UPLOADS)))
+    GOWER_UPLOADS[token] = {"workbook": workbook, "filename": filename, "size": len(data)}
+    return {"token": token, "filename": filename, "size": len(data), **inspection}
+
+
+@app.post("/api/gower/compute")
+def gower_compute(req: GowerComputeRequest) -> dict[str, Any]:
+    upload = GOWER_UPLOADS.get(req.token)
+    if not upload:
+        raise HTTPException(status_code=400, detail="Sesi unggahan tidak ditemukan. Unggah ulang berkas Excel.")
+    try:
+        result = gower_calc.compute_gower(
+            upload["workbook"], req.sheet, req.kolom_awal, req.kolom_akhir, req.kolom_variabel
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    csv_name = f"gower_dari_{Path(upload['filename']).stem}.csv"
+    ds, report = store.upload(csv_name, result["csv"].encode("utf-8"))
+    if ds is None:
+        raise HTTPException(status_code=422, detail="; ".join(report.get("errors", [])))
+    return {
+        "ok": True,
+        "info": {**result["info"], "filename": upload["filename"]},
+        "senyawa": result["senyawa"],
+        "preview": result["preview"],
+        "csv": result["csv"],
+        "dataset": ds.meta(),
+        "report": report,
+    }
 
 
 # ---------------------------------------------------------------------------
