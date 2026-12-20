@@ -15,6 +15,41 @@ import threading
 import time
 import urllib.error
 import urllib.request
+
+
+def _unblock_bundled_files() -> None:
+    """Remove the Windows download mark from bundled binaries.
+
+    A ZIP downloaded from the internet gives every extracted file a
+    Zone.Identifier stream. .NET Framework then refuses to load
+    Python.Runtime.dll, and clr_loader reports that it cannot resolve
+    Python.Runtime.Loader.Initialize. Remove the stream before webview starts.
+    """
+    if sys.platform != "win32":
+        return
+    roots = []
+    if getattr(sys, "frozen", False):
+        roots.append(sys._MEIPASS)  # type: ignore[attr-defined]
+        roots.append(os.path.dirname(os.path.abspath(sys.executable)))
+    seen = set()
+    for root in roots:
+        if not root or root in seen or not os.path.isdir(root):
+            continue
+        seen.add(root)
+        for dirpath, _dirnames, filenames in os.walk(root):
+            for name in filenames:
+                if os.path.splitext(name)[1].lower() not in {".dll", ".pyd", ".exe"}:
+                    continue
+                try:
+                    os.remove(os.path.join(dirpath, name) + ":Zone.Identifier")
+                except OSError:
+                    pass
+
+
+_unblock_bundled_files()
+# Let .NET Framework load assemblies extracted from a downloaded ZIP.
+os.environ.setdefault("COMPLUS_LoadFromRemoteSources", "1")
+
 import webview
 
 
